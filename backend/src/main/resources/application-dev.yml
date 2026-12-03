@@ -1,0 +1,5 @@
+# Default foundation mode: no datasource, no claim of database connectivity.
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
