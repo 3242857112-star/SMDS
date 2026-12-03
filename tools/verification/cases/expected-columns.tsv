@@ -1,0 +1,102 @@
+sys_user	id	bigint	NO		NULL
+sys_user	username	varchar(64)	NO		NULL
+sys_user	password_hash	varchar(255)	NO		NULL
+sys_user	name	varchar(50)	NO		NULL
+sys_user	identity_no	varchar(32)	NO		NULL
+sys_user	phone	varchar(20)	YES		NULL
+sys_user	role	varchar(16)	NO		NULL
+sys_user	status	varchar(16)	NO		ACTIVE
+sys_user	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+sys_user	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+building	id	bigint	NO		NULL
+building	code	varchar(32)	NO		NULL
+building	name	varchar(80)	NO		NULL
+building	address	varchar(255)	NO		NULL
+building	manager_id	bigint	NO		NULL
+building	status	varchar(16)	NO		ACTIVE
+building	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+building	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+room	id	bigint	NO		NULL
+room	building_id	bigint	NO		NULL
+room	room_no	varchar(20)	NO		NULL
+room	floor_no	smallint	NO		NULL
+room	room_type	varchar(20)	NO		STANDARD
+room	capacity	smallint unsigned	NO		NULL
+room	occupied_count	smallint unsigned	NO		0
+room	status	varchar(16)	NO		AVAILABLE
+room	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+room	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+accommodation	id	bigint	NO		NULL
+accommodation	student_id	bigint	NO		NULL
+accommodation	room_id	bigint	NO		NULL
+accommodation	bed_no	smallint unsigned	NO		NULL
+accommodation	check_in_at	datetime(3)	NO		NULL
+accommodation	check_out_at	datetime(3)	YES		NULL
+accommodation	status	varchar(16)	NO		ACTIVE
+accommodation	operator_id	bigint	NO		NULL
+accommodation	active_student_id	bigint	YES	STORED	NULL
+accommodation	active_room_id	bigint	YES	STORED	NULL
+accommodation	active_bed_no	smallint unsigned	YES	STORED	NULL
+accommodation	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+accommodation	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+accommodation_log	id	bigint	NO		NULL
+accommodation_log	accommodation_id	bigint	NO		NULL
+accommodation_log	source_accommodation_id	bigint	YES		NULL
+accommodation_log	student_id	bigint	NO		NULL
+accommodation_log	from_room_id	bigint	YES		NULL
+accommodation_log	from_bed_no	smallint unsigned	YES		NULL
+accommodation_log	to_room_id	bigint	YES		NULL
+accommodation_log	to_bed_no	smallint unsigned	YES		NULL
+accommodation_log	action	varchar(16)	NO		NULL
+accommodation_log	operator_id	bigint	NO		NULL
+accommodation_log	operated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+accommodation_log	reason	varchar(255)	NO		NULL
+accommodation_log	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+repair	id	bigint	NO		NULL
+repair	student_id	bigint	NO		NULL
+repair	room_id	bigint	NO		NULL
+repair	category	varchar(20)	NO		NULL
+repair	title	varchar(100)	NO		NULL
+repair	description	varchar(2000)	NO		NULL
+repair	image_urls	json	YES		NULL
+repair	status	varchar(20)	NO		SUBMITTED
+repair	handler_id	bigint	YES		NULL
+repair	submitted_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+repair	processed_at	datetime(3)	YES		NULL
+repair	completed_at	datetime(3)	YES		NULL
+repair	version	int unsigned	NO		0
+repair	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+repair	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+repair_log	id	bigint	NO		NULL
+repair_log	repair_id	bigint	NO		NULL
+repair_log	operator_id	bigint	NO		NULL
+repair_log	action	varchar(24)	NO		NULL
+repair_log	note	varchar(1000)	NO		NULL
+repair_log	before_status	varchar(20)	YES		NULL
+repair_log	after_status	varchar(20)	NO		NULL
+repair_log	operated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+repair_log	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+visitor	id	bigint	NO		NULL
+visitor	visitor_name	varchar(50)	NO		NULL
+visitor	phone	varchar(20)	YES		NULL
+visitor	student_id	bigint	NO		NULL
+visitor	room_id	bigint	NO		NULL
+visitor	purpose	varchar(255)	NO		NULL
+visitor	expected_at	datetime(3)	NO		NULL
+visitor	entered_at	datetime(3)	YES		NULL
+visitor	left_at	datetime(3)	YES		NULL
+visitor	status	varchar(16)	NO		REGISTERED
+visitor	registered_by	bigint	NO		NULL
+visitor	version	int unsigned	NO		0
+visitor	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+visitor	updated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+visitor	cancelled_at	datetime(3)	YES		NULL
+visitor	cancelled_by	bigint	YES		NULL
+visitor	cancel_reason	varchar(255)	YES		NULL
+visitor_log	id	bigint	NO		NULL
+visitor_log	visitor_id	bigint	NO		NULL
+visitor_log	operator_id	bigint	NO		NULL
+visitor_log	action	varchar(16)	NO		NULL
+visitor_log	operated_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
+visitor_log	remark	varchar(255)	YES		NULL
+visitor_log	created_at	datetime(3)	NO		CURRENT_TIMESTAMP(3)
