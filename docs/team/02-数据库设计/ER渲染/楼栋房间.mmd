@@ -1,0 +1,38 @@
+erDiagram
+    direction LR
+    building {
+        BIGINT id PK "not_null"
+        VARCHAR(32) code UK "not_null"
+        VARCHAR(80) name "not_null"
+        VARCHAR(255) address "not_null"
+        BIGINT manager_id FK "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    room {
+        BIGINT id PK "not_null"
+        BIGINT building_id FK "not_null"
+        VARCHAR(20) room_no "not_null"
+        SMALLINT floor_no "not_null"
+        VARCHAR(20) room_type "not_null"
+        SMALLINT_UNSIGNED capacity "not_null"
+        SMALLINT_UNSIGNED occupied_count "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user {
+        BIGINT id PK "not_null"
+        VARCHAR(64) username UK "not_null"
+        VARCHAR(255) password_hash "not_null"
+        VARCHAR(50) name "not_null"
+        VARCHAR(32) identity_no UK "not_null"
+        VARCHAR(20) phone "nullable"
+        VARCHAR(16) role "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user ||--o{ building : manager_id
+    building ||--o{ room : building_id

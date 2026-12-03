@@ -1,0 +1,59 @@
+erDiagram
+    direction LR
+    repair {
+        BIGINT id PK "not_null"
+        BIGINT student_id FK "not_null"
+        BIGINT room_id FK "not_null"
+        VARCHAR(20) category "not_null"
+        VARCHAR(100) title "not_null"
+        VARCHAR(2000) description "not_null"
+        JSON image_urls "nullable"
+        VARCHAR(20) status "not_null"
+        BIGINT handler_id FK "nullable"
+        DATETIME(3) submitted_at "not_null"
+        DATETIME(3) processed_at "nullable"
+        DATETIME(3) completed_at "nullable"
+        INT_UNSIGNED version "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    repair_log {
+        BIGINT id PK "not_null"
+        BIGINT repair_id FK "not_null"
+        BIGINT operator_id FK "not_null"
+        VARCHAR(24) action "not_null"
+        VARCHAR(1000) note "not_null"
+        VARCHAR(20) before_status "nullable"
+        VARCHAR(20) after_status "not_null"
+        DATETIME(3) operated_at "not_null"
+        DATETIME(3) created_at "not_null"
+    }
+    room {
+        BIGINT id PK "not_null"
+        BIGINT building_id FK "not_null"
+        VARCHAR(20) room_no "not_null"
+        SMALLINT floor_no "not_null"
+        VARCHAR(20) room_type "not_null"
+        SMALLINT_UNSIGNED capacity "not_null"
+        SMALLINT_UNSIGNED occupied_count "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user {
+        BIGINT id PK "not_null"
+        VARCHAR(64) username UK "not_null"
+        VARCHAR(255) password_hash "not_null"
+        VARCHAR(50) name "not_null"
+        VARCHAR(32) identity_no UK "not_null"
+        VARCHAR(20) phone "nullable"
+        VARCHAR(16) role "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user ||--o{ repair : student_id
+    room ||--o{ repair : room_id
+    sys_user o|--o{ repair : handler_id
+    repair ||--o{ repair_log : repair_id
+    sys_user ||--o{ repair_log : operator_id

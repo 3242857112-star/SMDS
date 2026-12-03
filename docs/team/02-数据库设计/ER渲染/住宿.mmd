@@ -1,0 +1,65 @@
+erDiagram
+    direction LR
+    accommodation {
+        BIGINT id PK "not_null"
+        BIGINT student_id FK "not_null"
+        BIGINT room_id FK "not_null"
+        SMALLINT_UNSIGNED bed_no "not_null"
+        DATETIME(3) check_in_at "not_null"
+        DATETIME(3) check_out_at "nullable"
+        VARCHAR(16) status "not_null"
+        BIGINT operator_id FK "not_null"
+        BIGINT active_student_id UK "nullable"
+        BIGINT active_room_id "nullable_generated_composite_UK_only"
+        SMALLINT_UNSIGNED active_bed_no "nullable_generated_composite_UK_only"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    accommodation_log {
+        BIGINT id PK "not_null"
+        BIGINT accommodation_id FK "not_null"
+        BIGINT source_accommodation_id FK "nullable"
+        BIGINT student_id FK "not_null"
+        BIGINT from_room_id FK "nullable"
+        SMALLINT_UNSIGNED from_bed_no "nullable"
+        BIGINT to_room_id FK "nullable"
+        SMALLINT_UNSIGNED to_bed_no "nullable"
+        VARCHAR(16) action "not_null"
+        BIGINT operator_id FK "not_null"
+        DATETIME(3) operated_at "not_null"
+        VARCHAR(255) reason "not_null"
+        DATETIME(3) created_at "not_null"
+    }
+    room {
+        BIGINT id PK "not_null"
+        BIGINT building_id FK "not_null"
+        VARCHAR(20) room_no "not_null"
+        SMALLINT floor_no "not_null"
+        VARCHAR(20) room_type "not_null"
+        SMALLINT_UNSIGNED capacity "not_null"
+        SMALLINT_UNSIGNED occupied_count "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user {
+        BIGINT id PK "not_null"
+        VARCHAR(64) username UK "not_null"
+        VARCHAR(255) password_hash "not_null"
+        VARCHAR(50) name "not_null"
+        VARCHAR(32) identity_no UK "not_null"
+        VARCHAR(20) phone "nullable"
+        VARCHAR(16) role "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user ||--o{ accommodation : student_id
+    room ||--o{ accommodation : room_id
+    sys_user ||--o{ accommodation : operator_id
+    accommodation ||--o{ accommodation_log : accommodation_id
+    accommodation o|--o{ accommodation_log : source_accommodation_id
+    sys_user ||--o{ accommodation_log : student_id
+    room o|--o{ accommodation_log : from_room_id
+    room o|--o{ accommodation_log : to_room_id
+    sys_user ||--o{ accommodation_log : operator_id

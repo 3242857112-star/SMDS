@@ -1,0 +1,60 @@
+erDiagram
+    direction LR
+    room {
+        BIGINT id PK "not_null"
+        BIGINT building_id FK "not_null"
+        VARCHAR(20) room_no "not_null"
+        SMALLINT floor_no "not_null"
+        VARCHAR(20) room_type "not_null"
+        SMALLINT_UNSIGNED capacity "not_null"
+        SMALLINT_UNSIGNED occupied_count "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    sys_user {
+        BIGINT id PK "not_null"
+        VARCHAR(64) username UK "not_null"
+        VARCHAR(255) password_hash "not_null"
+        VARCHAR(50) name "not_null"
+        VARCHAR(32) identity_no UK "not_null"
+        VARCHAR(20) phone "nullable"
+        VARCHAR(16) role "not_null"
+        VARCHAR(16) status "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+    }
+    visitor {
+        BIGINT id PK "not_null"
+        VARCHAR(50) visitor_name "not_null"
+        VARCHAR(20) phone "nullable"
+        BIGINT student_id FK "not_null"
+        BIGINT room_id FK "not_null"
+        VARCHAR(255) purpose "not_null"
+        DATETIME(3) expected_at "not_null"
+        DATETIME(3) entered_at "nullable"
+        DATETIME(3) left_at "nullable"
+        VARCHAR(16) status "not_null"
+        BIGINT registered_by FK "not_null"
+        INT_UNSIGNED version "not_null"
+        DATETIME(3) created_at "not_null"
+        DATETIME(3) updated_at "not_null"
+        DATETIME(3) cancelled_at "nullable"
+        BIGINT cancelled_by FK "nullable"
+        VARCHAR(255) cancel_reason "nullable"
+    }
+    visitor_log {
+        BIGINT id PK "not_null"
+        BIGINT visitor_id FK "not_null"
+        BIGINT operator_id FK "not_null"
+        VARCHAR(16) action "not_null"
+        DATETIME(3) operated_at "not_null"
+        VARCHAR(255) remark "nullable"
+        DATETIME(3) created_at "not_null"
+    }
+    sys_user ||--o{ visitor : student_id
+    room ||--o{ visitor : room_id
+    sys_user ||--o{ visitor : registered_by
+    sys_user o|--o{ visitor : cancelled_by
+    visitor ||--o{ visitor_log : visitor_id
+    sys_user ||--o{ visitor_log : operator_id
