@@ -1,0 +1,5 @@
+# Additive test-only factories; Spring also reads the framework jars' own registrations.
+org.springframework.test.context.ContextCustomizerFactory=\
+com.dormitory.foundation.support.IsolatedTestContextCustomizerFactory
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.dormitory.foundation.support.TestDatabaseEnvironmentPostProcessor

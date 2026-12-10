@@ -1,0 +1,27 @@
+-- Test infrastructure only: not the frozen nine business tables and not schema.sql/data.sql.
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='REQUIRES_APPROVED_ISOLATED_PROVISIONER';
+CREATE TABLE `smds_test_member5_foundation_it`.`foundation_probe` (
+ id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ run_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ label VARCHAR(64) NOT NULL,
+ value_count INT NOT NULL DEFAULT 0,
+ version INT NOT NULL DEFAULT 0,
+ UNIQUE KEY uk_foundation_probe_id_run (id,run_id),
+ UNIQUE KEY uk_foundation_probe_run_label (run_id,label),
+ CONSTRAINT ck_foundation_probe_values CHECK (value_count>=0 AND version>=0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `smds_test_member5_foundation_it`.`foundation_denied_control` (
+ id TINYINT NOT NULL PRIMARY KEY,
+ CONSTRAINT ck_foundation_denied_control CHECK (id=1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE `smds_test_member5_foundation_it`.`foundation_audit` (
+ id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ probe_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ run_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ note VARCHAR(64) NOT NULL,
+ KEY idx_foundation_audit_probe_run (probe_id,run_id),
+ KEY idx_foundation_audit_run (run_id),
+ CONSTRAINT fk_foundation_audit_probe FOREIGN KEY (probe_id,run_id)
+  REFERENCES `smds_test_member5_foundation_it`.`foundation_probe` (id,run_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+ CONSTRAINT ck_foundation_audit_note CHECK (CHAR_LENGTH(TRIM(note))>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

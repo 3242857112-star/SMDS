@@ -1,0 +1,8 @@
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='AUTH_IT_TEMPLATE_REQUIRES_APPROVED_PREPARATION';
+-- Apply only to accounts and rows confirmed created for this run.
+ALTER USER IF EXISTS 'smds_it_member5_auth'@'127.0.0.1' ACCOUNT LOCK;
+ALTER USER IF EXISTS 'smds_it_member5_auth_fixture'@'127.0.0.1' ACCOUNT LOCK;
+DELETE FROM `smds_test_member5_auth_it`.`sys_user`
+WHERE (id, username) IN ((101,'auth_student'),(102,'auth_disabled'),(103,'auth_role'),(104,'auth_delete'));
+SELECT COUNT(*) FROM `smds_test_member5_auth_it`.`sys_user`
+WHERE id IN (101,102,103,104);

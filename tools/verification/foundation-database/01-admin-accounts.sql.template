@@ -1,0 +1,10 @@
+-- Template only. The approved provisioning tool removes exactly the following fail-closed guard.
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='REQUIRES_APPROVED_ISOLATED_PROVISIONER';
+CREATE DATABASE `smds_test_member5_foundation_it` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'smds_it_member5_b'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '{{B_PASSWORD}}' REQUIRE SSL WITH MAX_USER_CONNECTIONS 4;
+CREATE USER 'smds_it_member5_c'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '{{C_PASSWORD}}' REQUIRE SSL WITH MAX_USER_CONNECTIONS 4;
+CREATE USER 'smds_it_setup_member5'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '{{SETUP_PASSWORD}}' REQUIRE SSL WITH MAX_USER_CONNECTIONS 1;
+SET DEFAULT ROLE NONE TO 'smds_it_member5_b'@'127.0.0.1', 'smds_it_member5_c'@'127.0.0.1', 'smds_it_setup_member5'@'127.0.0.1';
+GRANT CREATE, SELECT, REFERENCES ON `smds_test_member5_foundation_it`.`foundation_probe` TO 'smds_it_setup_member5'@'127.0.0.1';
+GRANT CREATE, SELECT ON `smds_test_member5_foundation_it`.`foundation_audit` TO 'smds_it_setup_member5'@'127.0.0.1';
+GRANT CREATE ON `smds_test_member5_foundation_it`.`foundation_denied_control` TO 'smds_it_setup_member5'@'127.0.0.1';
