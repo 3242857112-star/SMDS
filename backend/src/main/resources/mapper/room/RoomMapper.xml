@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.modules.room.RoomMapper">
+  <sql id="columns">id, building_id, manager_id, building_name, room_no, floor_no, room_type,
+    capacity, occupied_count, status, created_at, updated_at</sql>
+  <sql id="studentOccupancy">
+    SELECT 1 FROM accommodation a WHERE a.room_id = r.id AND a.active_student_id = #{student,jdbcType=BIGINT}
+  </sql>
+  <select id="list" resultType="com.dormitory.modules.room.RoomMapper$Row">
+    <bind name="student" value="scope.studentId"/>
+    SELECT <include refid="columns"/> FROM (
+      SELECT r.*, b.manager_id, b.name AS building_name, b.manager_id AS scope_manager_id,
+        CASE WHEN EXISTS (<include refid="studentOccupancy"/>) THEN #{student,jdbcType=BIGINT}
+          ELSE NULL END AS scope_student_id
+      FROM room r JOIN building b ON b.id = r.building_id
+    ) q WHERE <include refid="com.dormitory.common.mapper.ScopeFragments.predicate"/>
+    <if test="building != null">AND q.building_id = #{building}</if>
+  </select>
+  <select id="detail" resultType="com.dormitory.modules.room.RoomMapper$Row">
+    SELECT r.id, r.building_id, b.manager_id, b.name AS building_name, r.room_no, r.floor_no, r.room_type,
+           r.capacity, r.occupied_count, r.status, r.created_at, r.updated_at
+    FROM room r JOIN building b ON b.id = r.building_id WHERE r.id = #{id}
+  </select>
+  <select id="studentLivesHere" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM room r WHERE r.id = #{id}
+      AND EXISTS (<include refid="studentOccupancy"/>))
+  </select>
+  <select id="lockBuilding" resultType="com.dormitory.modules.room.RoomMapper$Building">
+    SELECT manager_id, status FROM building WHERE id = #{id} FOR UPDATE
+  </select>
+  <select id="largestActiveBed" resultType="int">
+    SELECT COALESCE(MAX(bed_no), 0) FROM accommodation WHERE room_id = #{id} AND status = 'ACTIVE'
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO room (building_id, room_no, floor_no, room_type, capacity, created_at, updated_at)
+    VALUES (#{buildingId}, TRIM(#{input.roomNo}), #{input.floorNo}, #{input.roomType}, #{input.capacity}, #{now}, #{now})
+  </insert>
+  <update id="update">
+    UPDATE room SET room_no = TRIM(#{input.roomNo}), floor_no = #{input.floorNo}, room_type = #{input.roomType},
+      capacity = #{input.capacity}, updated_at = #{now} WHERE id = #{id}
+  </update>
+  <update id="status">
+    UPDATE room SET status = #{status}, updated_at = #{now} WHERE id = #{id}
+  </update>
+</mapper>

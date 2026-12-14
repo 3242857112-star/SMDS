@@ -21,6 +21,13 @@ public final class ScopedJdbc {
             if (n.equals("toString")) { return "ScopedConnection[redacted]"; }
             if (n.equals("unwrap")) { throw new SQLException("JDBC_UNWRAP_BLOCKED"); }
             if (n.equals("isWrapperFor")) { return false; }
+            if (n.equals("getMetaData") && permit.candidateStage().equals("MAPPER_WRITE")) {
+                return Proxy.newProxyInstance(ScopedJdbc.class.getClassLoader(),
+                        new Class<?>[]{java.sql.DatabaseMetaData.class}, (proxy, metadataMethod, parameters) -> {
+                            if (metadataMethod.getName().equals("getDatabaseProductName")) return raw.getMetaData().getDatabaseProductName();
+                            throw new SQLException("JDBC_METADATA_METHOD_BLOCKED");
+                        });
+            }
             if (n.equals("getMetaData") || n.equals("prepareCall") || n.equals("nativeSQL") || n.equals("setSchema")
                     || n.equals("setClientInfo") || n.equals("abort")) { throw new SQLException("JDBC_ESCAPE_BLOCKED"); }
             if (n.equals("setCatalog") && !permit.database().equals(a[0])) { throw new SQLException("CATALOG_CHANGE_BLOCKED"); }
@@ -57,6 +64,9 @@ public final class ScopedJdbc {
                     throw new SQLException("STATEMENT_SQL_OVERRIDE_BLOCKED");
                 }
                 ScopedSql.check(sql, permit.candidateStage()); ScopedSql.checkParameters(sql, parameters, permit.runId());
+                if (IntegrationTargetPolicy.MAPPER_DB.equals(permit.database())) {
+                    MapperSqlScope.requireRun(sql, parameters, permit.runId());
+                }
                 if (java.util.Set.of(ScopedSql.GLOBAL, ScopedSql.SCHEMA, ScopedSql.TABLES, ScopedSql.COLUMNS).contains(sql)
                         && !RealDatabaseInspector.grantee(permit.account()).equals(parameters.get(1))) {
                     throw new SQLException("ACCOUNT_METADATA_SCOPE_MISMATCH");

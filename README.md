@@ -1,68 +1,157 @@
-# SMDS宿舍管理系统
+# SMDS 课程交付工程
 
-JAVA EE课程项目，采用前后端分离架构。当前使用JDK17、Maven3.9.x、Spring Boot3.5.7、MyBatis-Plus3.5.12、MySQL8.0.45；前端为Vue3、Vite、Element Plus。
+使用 JDK 17、Maven 3.9.6、Node.js 24、npm 11 和 MySQL 8.0.45。以下步骤从仓库根目录开始，使用普通 PowerShell 和本机独立开发库。先用 `java -version`、`mvn.cmd -v`、`node -v`、`npm.cmd -v` 核实环境。
 
-## 当前真实状态
-- 前后端公共工程、健康接口与统一响应/异常基础已完成。
-- 九张业务表已在本机正式数据库完成初始化；102字段、22外键等结构已核验，正式初始化484次检查通过。
-- `sql/schema.sql`、`sql/data.sql`已在全新隔离库实际导入，最终188项检查通过。
-- 登录认证、角色权限实现和五个业务模块尚未完成；登录页只是禁用提交的框架，没有公开默认登录账号或口令。
-- 团队文件本轮仅整改，尚未提交或推送；Git分支状态以实际fetch结果为准。
+## 1. 初始化个人库
 
-## 目录
-- `backend/`：Spring Boot公共工程及可移植启动脚本。
-- `frontend/`：Vue页面框架、Axios与开发代理。
-- `sql/`：审核冻结的正式九表DDL和虚构演示数据。
-- `docs/team/`：可共享的团队脱敏文档，原始报告及会话证据保留本地。
-- `tools/verification/`：可移植验证工具、隔离夹具、TSV和脱敏摘要；非应用启动依赖。
+在 Workbench 或 MySQL 客户端连接本机 MySQL，用本机管理员执行：
 
-## 后端启动与测试
-先将完整JDK17和Maven3.9.x配置到本机PATH，或在IDE/脚本参数中选择本机安装，不要求相同目录。
-```powershell
-cd backend
-mvn verify
-./start-dev.ps1
-```
-`start-dev.ps1`优先从PATH查找工具，支持`-JdkHome <JDK17目录>`、`-MavenHome <Maven目录>`和只检查工具的`-ValidateOnly`；仅临时为子进程选择JAVA_HOME，结束恢复，不改系统变量。Windows PowerShell5.1脚本以UTF-8 BOM保存。
-默认`dev`明确关闭数据源，监听8080。`GET /api/health`只表示基础服务状态，不代表MySQL已连接。
+~~~sql
+CREATE DATABASE smds_local_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE smds_local_demo;
+SELECT DATABASE();
+SHOW TABLES;
+~~~
 
-## 数据库开发模式
-通过IDE私有环境或启动进程设置`SPRING_PROFILES_ACTIVE=db`，并提供：
-- `DB_HOST`：本机MySQL地址；
-- `DB_PORT`：3306；
-- `DB_NAME`：个人隔离开发数据库；
-- `DB_USERNAME`：本机单独配置的开发账号，无团队默认账号；
-- `DB_PASSWORD`：仅本机私有输入/环境，不写文件入库。
+确认选中 `smds_local_demo` 且库为空后，执行 [sql/schema.sql](sql/schema.sql) 全文。若从仓库根目录启动 mysql 客户端，也可执行 `SOURCE sql/schema.sql`。首次执行一次即可。检查预期 9 张表、22 个外键：
 
-`backend/.env.example`只有名称和空占位；Spring Boot不会自动加载.env。设置环境后在backend执行`mvn spring-boot:run`，不要用固定dev脚本启动数据库模式。`prod`导入同一环境变量连接模板，不能同时启用`dev`与`db/prod`。
-共享正式`dormitory_management`已经初始化，不用于日常写测试。数据库验证脚本默认没有库名或账号；正式库只读验证需额外显式参数。隔离验证工具禁止选择正式库。
+~~~sql
+SELECT COUNT(*) FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
+SELECT COUNT(*) FROM information_schema.referential_constraints
+WHERE constraint_schema = DATABASE();
+~~~
 
-## 正式SQL使用边界
-`schema.sql`仅九表DDL，`data.sql`仅虚构演示数据，测试密码仅随机BCrypt哈希，没有可公开使用的默认口令。**应用启动不得自动执行正式SQL**，不得添加启动建表/导入配置。
-两个文件只供获得独立授权后的首次空库初始化，不能重复导入现有正式库；不能删除、强制覆盖或修改审核SQL来重跑。生成许可不等于任意成员有正式执行权限。
+创建应用专用账号。将占位符替换为本机自己设定的数据库密码，避免在版本库保存密码。
 
-## 前端启动
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-默认访问本机5173端口，Vite把`/api`代理至本机8080；后端需另行启动。生产构建`npm run build`，生产部署需独立配置同源代理和SPA回退。当前生产构建通过但有包体积警告。
+~~~sql
+CREATE USER 'smds_local_app'@'127.0.0.1' IDENTIFIED BY '<本机应用数据库密码>';
+GRANT SELECT ON smds_local_demo.sys_user TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smds_local_demo.building TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smds_local_demo.room TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smds_local_demo.accommodation TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smds_local_demo.repair TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smds_local_demo.visitor TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON smds_local_demo.accommodation_log TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON smds_local_demo.repair_log TO 'smds_local_app'@'127.0.0.1';
+GRANT SELECT, INSERT ON smds_local_demo.visitor_log TO 'smds_local_app'@'127.0.0.1';
+~~~
 
-## 团队开发与验证材料
-- [团队文档索引](docs/team/README.md)
-- [数据库环境说明（脱敏）](docs/team/02-数据库设计/数据库环境配置说明.md)
-- [数据库设计与ER图](docs/team/02-数据库设计/数据库ER图.md)
-- [正式SQL生成与隔离验证报告（脱敏）](docs/team/05-阶段验收/正式SQL生成与隔离验证报告.md)
-- [正式数据库初始化报告（脱敏）](docs/team/05-阶段验收/正式数据库初始化报告.md)
-- [后端环境检查（脱敏）](docs/team/06-开发规范/后端开发环境检查报告.md)
-- [统一开发规范](docs/team/06-开发规范/团队统一开发规范.md)
-- [五人模块边界](docs/team/06-开发规范/五人模块代码边界.md)
-- [验证工具与危险操作门禁](tools/verification/README.md)
-- [正式DDL](sql/schema.sql) / [演示数据](sql/data.sql)
+[sql/data.sql](sql/data.sql) 是冻结的参考种子，含不可用于登录的演示哈希。按下面步骤创建可用的合成身份。
 
-公共接口/配置统一维护，五模块按独立目录开发；公共分页、Mapper、JSON处理和认证基础的待办以规范为准，不把规划当已实现功能。
+## 2. 生成 BCrypt 哈希，创建三种演示角色
 
-### 数据库目标必须显式指定
-团队成员必须使用自己的隔离测试数据库，不能把共享正式数据库作为日常开发或写测试目标。db模式的`DB_NAME`、`DB_USERNAME`、`DB_PASSWORD`均为必填；缺少`DB_NAME`时启动失败，不回退到`dormitory_management`。`DB_HOST`和`DB_PORT`可保留本机默认值。
-`verify-database.ps1`要求显式提供`-DatabaseName`或本机进程环境`DB_NAME`，没有默认数据库；正式库只读检查还需额外的`-AllowFormalReadOnly`，此开关不提供任何数据库写权限。默认dev仍不启用数据源。
+在仓库根目录的交互式 PowerShell 执行下列命令。脚本从生产 JAR 提取项目依赖，在临时目录调用现有 Spring Security BCrypt。为三个角色分别输入本机测试密码，使用 12 至 64 个 ASCII 字符。输入隐藏，仅打印哈希。请记住角色对应的密码供浏览器登录使用。
+
+~~~powershell
+Push-Location ./backend
+try {
+    mvn.cmd '-DskipTests' package
+    if ($LASTEXITCODE -ne 0) { throw '后端构建失败' }
+    $smdsJar = (Get-Item -LiteralPath './target/dormitory-management-0.0.1-SNAPSHOT.jar').FullName
+} finally {
+    Pop-Location
+}
+
+$smdsHashDir = Join-Path ([IO.Path]::GetTempPath()) ("smds-hash-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $smdsHashDir | Out-Null
+Push-Location $smdsHashDir
+try {
+    jar -xf "$smdsJar" BOOT-INF/lib
+    if ($LASTEXITCODE -ne 0) { throw '应用依赖提取失败' }
+    @'
+import java.util.Arrays;
+import java.nio.CharBuffer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+class LocalDemoHash {
+    public static void main(String[] args) {
+        var console = System.console();
+        if (console == null) throw new IllegalStateException("Use an interactive console");
+        for (String role : new String[]{"ADMIN", "DORM_MANAGER", "STUDENT"}) {
+            char[] password = console.readPassword("%s test password: ", role);
+            if (password == null) throw new IllegalStateException("Password required");
+            try {
+                if (password.length < 12 || password.length > 64) {
+                    throw new IllegalArgumentException("Use 12 to 64 ASCII characters");
+                }
+                for (char ch : password) {
+                    if (ch < 32 || ch > 126) throw new IllegalArgumentException("ASCII required");
+                }
+                var hash = new BCryptPasswordEncoder().encode(CharBuffer.wrap(password));
+                System.out.println(role + " " + hash);
+            } finally {
+                Arrays.fill(password, '\0');
+            }
+        }
+    }
+}
+'@ | Set-Content -Encoding ASCII ./LocalDemoHash.java
+    java -cp 'BOOT-INF/lib/*' ./LocalDemoHash.java
+    if ($LASTEXITCODE -ne 0) { throw 'BCrypt 哈希生成失败' }
+} finally {
+    Pop-Location
+}
+~~~
+
+在个人库管理员连接中执行，先把三个占位符换成对应的哈希，不要填明文密码。
+
+~~~sql
+USE smds_local_demo;
+SELECT DATABASE();
+INSERT INTO sys_user (username, password_hash, name, identity_no, role, status) VALUES
+('local_admin',   '<ADMIN BCrypt 哈希>',        '本地管理员', 'LOCAL-A1', 'ADMIN',        'ACTIVE'),
+('local_manager', '<DORM_MANAGER BCrypt 哈希>', '本地宿管',   'LOCAL-M1', 'DORM_MANAGER', 'ACTIVE'),
+('local_student', '<STUDENT BCrypt 哈希>',       '本地学生',   'LOCAL-S1', 'STUDENT',      'ACTIVE');
+SELECT id, username, identity_no, role, status
+FROM sys_user WHERE username IN ('local_admin','local_manager','local_student');
+~~~
+
+## 3. 启动后端和前端
+
+第一个终端从仓库根目录执行，按提示输入应用数据库账号的密码。
+
+~~~powershell
+Set-Location ./backend
+$env:SPRING_PROFILES_ACTIVE = 'db'
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '3306'
+$env:DB_NAME = 'smds_local_demo'
+$env:DB_USERNAME = 'smds_local_app'
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '本机应用数据库密码' -AsSecureString)).Password
+try {
+    mvn.cmd spring-boot:run
+} finally {
+    Remove-Item Env:DB_PASSWORD -ErrorAction SilentlyContinue
+}
+~~~
+
+后端默认监听 8080。等待启动后，可在第二个终端运行 `Invoke-RestMethod 'http://127.0.0.1:8080/api/health'` 检查服务。第二个终端保持在仓库根目录并启动前端：
+
+~~~powershell
+Set-Location ./frontend
+npm.cmd ci
+if ($LASTEXITCODE -ne 0) { throw '前端依赖安装失败' }
+npm.cmd run dev
+~~~
+
+访问 `http://127.0.0.1:5173/login`。若 Vite 使用其他端口，以终端实际地址为准。`/api` 代理转发至 `127.0.0.1:8080`。
+
+## 4. 首次登录、退出与排查
+
+使用 `local_admin` 和第 2 步的管理员密码登录。演示业务前，由管理员创建楼栋和初始房间，用前面查询到的宿管 ID 绑定楼栋，再为学生办理入住。点击右上角“退出登录”，返回登录页后用 `local_manager` 或 `local_student` 及对应密码切换角色。应用以服务端会话验证身份，浏览器自动获取 CSRF 标记。
+
+| 现象 | 检查项 |
+| --- | --- |
+| 页面无法访问、接口 500 或 503 | 核对 Vite 终端地址、后端 8080 健康接口、启动日志、db profile、DB_NAME 及个人库账号权限。健康接口通过后再用登录确认数据源。 |
+| 登录 401 | 核对用户名、角色密码、BCrypt 哈希与 ACTIVE 状态。会话过期时重新登录。 |
+| 操作 403 | 核对角色、楼栋或学生范围，以及 CSRF。浏览器使用同一个本机地址访问。 |
+| 操作 409 | 重新查询业务记录的当前状态。超时或提交结果不明时，先查询现态，再决定后续操作。 |
+
+## 构建、验收证据及协作
+
+后端进入 `backend`，执行 `mvn.cmd -Pisolated-it "-Dsmds.it.phase=A" "-Dsmds.it.real-authorized=false" clean verify`。前端进入 `frontend`，执行 `npm.cmd ci` 和 `npm.cmd run build`。标准 Maven 验证无需历史台账。专用历史续跑入口仍须由负责人按审批流程运行，并在交互提示中指定独立归档的证据文件绝对路径。程序保留原摘要校验。
+
+真实验收证据位于负责人分发的 **SMDS-完整项目.zip** 内 `SMDS/验收证据/`。需要截图或验收索引时，向负责人领取正式交付包及 SHA256 清单。接口和数据库说明位于 `docs/`。
+
+成员按各自模块白名单提交实际修改。公共文件由负责人统一审核。已有远程分支先核对最新提交与差异，保留成员真实贡献历史。

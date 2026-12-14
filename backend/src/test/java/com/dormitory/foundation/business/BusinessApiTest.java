@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -84,10 +85,32 @@ class BusinessApiTest {
                 new SQLException("check", "HY000", 3819))).getStatusCode().value());
     }
 
+    @Test void creationAndStateActionsUseDifferentSuccessStatuses() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new Api()).build();
+        mvc.perform(post("/probe").contentType("application/json").content("{\"title\":\"sample\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value(201))
+                .andExpect(jsonPath("$.data.id").value("9007199254740993"));
+        mvc.perform(post("/probe/9007199254740993/close"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value("CLOSED"));
+        mvc.perform(delete("/probe/9007199254740993"))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+    }
+
     @RestController
     static class Api {
         record Request(@NotBlank String title) {}
-        @PostMapping("/probe") Result<String> post(@Valid @RequestBody Request input) { return Result.success(input.title()); }
+        record ProbeVo(String id, String status) {}
+        @PostMapping("/probe") ResponseEntity<Result<ProbeVo>> post(@Valid @RequestBody Request input) {
+            var vo = new ProbeVo(ApiIds.format(9007199254740993L), "CREATED");
+            return ResponseEntity.status(HttpStatus.CREATED).body(Result.created(vo));
+        }
+        @PostMapping("/probe/{id}/close") Result<ProbeVo> close(@PathVariable String id) {
+            return Result.success(new ProbeVo(ApiIds.format(ApiIds.parse(id)), "CLOSED"));
+        }
+        @DeleteMapping("/probe/{id}") ResponseEntity<Void> deleteProbe() {
+            return ResponseEntity.noContent().build();
+        }
         @GetMapping("/probe") Result<String> get(@RequestParam LocalDateTime expectedAt) {
             return Result.success(BusinessTime.format(expectedAt));
         }

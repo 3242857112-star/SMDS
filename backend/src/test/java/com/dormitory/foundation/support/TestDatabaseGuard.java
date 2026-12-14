@@ -13,6 +13,9 @@ import org.springframework.core.env.CompositePropertySource;
 
 /** Pure validation. No DataSource/driver is constructed or loaded by this class. */
 public final class TestDatabaseGuard {
+    static CourseTarget.Permit course(String approval,String url,boolean admin,Set<String> keys) {
+        return CourseTarget.issue(approval,url,admin,keys);
+    }
     public static final String HOST = "smds.invalid";
     public static final String PORT = "13306";
     public static final String NAME = "smds_test_member5_foundation";
@@ -171,11 +174,11 @@ public final class TestDatabaseGuard {
     public static void requireIntegrationExecution(ConfigurableEnvironment env) {
         CountingDataSource.trace().event("guardEntered");
         String phase = System.getProperty("smds.it.phase");
-        if (("B".equals(phase) || "C".equals(phase) || "AUTH".equals(phase)) && !RealDatabaseAuthorization.approved(env)) {
+        if (("B".equals(phase) || "C".equals(phase) || "AUTH".equals(phase) || "MAPPER".equals(phase)) && !RealDatabaseAuthorization.approved(env)) {
             // Preserve the original A-stage no-approval rejection contract.
             reject("REAL_CONNECTION_NOT_IMPLEMENTED");
         }
-        if (!"true".equals(System.getProperty("smds.it.enabled")) || !Set.of("A", "B", "C", "AUTH").contains(phase == null ? "" : phase)) {
+        if (!"true".equals(System.getProperty("smds.it.enabled")) || !Set.of("A", "B", "C", "AUTH", "MAPPER").contains(phase == null ? "" : phase)) {
             reject("INTEGRATION_EXECUTION_NOT_ADMITTED");
         }
         auditPropertySources(env);

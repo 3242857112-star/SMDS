@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.modules.building.BuildingMapper">
+  <sql id="columns">id, code, name, address, manager_id, status, created_at, updated_at, manager_name</sql>
+  <sql id="studentOccupancy">
+    SELECT 1 FROM room r JOIN accommodation a ON a.room_id = r.id
+    WHERE r.building_id = b.id AND a.active_student_id = #{student,jdbcType=BIGINT}
+  </sql>
+  <select id="list" resultType="com.dormitory.modules.building.BuildingMapper$Row">
+    <bind name="student" value="scope.studentId"/>
+    SELECT <include refid="columns"/> FROM (
+      SELECT b.*, u.name AS manager_name, b.manager_id AS scope_manager_id,
+        CASE WHEN EXISTS (<include refid="studentOccupancy"/>) THEN #{student,jdbcType=BIGINT}
+          ELSE NULL END AS scope_student_id
+      FROM building b JOIN sys_user u ON u.id = b.manager_id
+    ) q WHERE <include refid="com.dormitory.common.mapper.ScopeFragments.predicate"/>
+    <if test="code != null">AND q.code = #{code}</if>
+  </select>
+  <select id="detail" resultType="com.dormitory.modules.building.BuildingMapper$Row">
+    SELECT b.*, u.name AS manager_name FROM building b JOIN sys_user u ON u.id = b.manager_id WHERE b.id = #{id}
+  </select>
+  <select id="lock" resultType="com.dormitory.modules.building.BuildingMapper$Row">
+    SELECT b.*, NULL AS manager_name FROM building b WHERE b.id = #{id} FOR UPDATE
+  </select>
+  <select id="studentLivesHere" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM building b WHERE b.id = #{id}
+      AND EXISTS (<include refid="studentOccupancy"/>))
+  </select>
+  <select id="hasUsableRooms" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM room WHERE building_id = #{id} AND status != 'DISABLED')
+  </select>
+  <select id="hasOccupiedRooms" resultType="boolean">
+    SELECT EXISTS (
+      SELECT 1 FROM room r JOIN accommodation a ON a.room_id = r.id
+      WHERE r.building_id = #{id} AND a.status = 'ACTIVE'
+    )
+  </select>
+  <select id="lockManager" resultType="string">
+    SELECT status FROM sys_user WHERE id = #{id} AND role = 'DORM_MANAGER' FOR SHARE
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO building (code, name, address, manager_id, created_at, updated_at)
+    VALUES (#{code}, #{name}, #{address}, #{managerId}, #{now}, #{now})
+  </insert>
+  <update id="update">
+    UPDATE building SET code = #{code}, name = #{name}, address = #{address},
+      manager_id = #{managerId}, updated_at = #{now} WHERE id = #{id}
+  </update>
+  <update id="disable">
+    UPDATE building SET status = 'DISABLED', updated_at = #{now} WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+</mapper>

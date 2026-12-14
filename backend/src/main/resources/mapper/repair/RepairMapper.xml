@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.modules.repair.RepairMapper">
+  <resultMap id="repairRow" type="com.dormitory.modules.repair.RepairMapper$Row">
+    <constructor>
+      <idArg column="id" javaType="_long"/>
+      <arg column="student_id" javaType="_long"/>
+      <arg column="room_id" javaType="_long"/>
+      <arg column="manager_id" javaType="_long"/>
+      <arg column="category" javaType="string"/>
+      <arg column="title" javaType="string"/>
+      <arg column="description" javaType="string"/>
+      <arg column="image_urls" javaType="java.util.List"
+           typeHandler="com.dormitory.common.mapper.StringListJsonTypeHandler"/>
+      <arg column="status" javaType="com.dormitory.modules.repair.RepairMapper$Status"/>
+      <arg column="handler_id" javaType="java.lang.Long"/>
+      <arg column="submitted_at" javaType="java.time.LocalDateTime"/>
+      <arg column="processed_at" javaType="java.time.LocalDateTime"/>
+      <arg column="completed_at" javaType="java.time.LocalDateTime"/>
+      <arg column="version" javaType="_long"/>
+      <arg column="student_name" javaType="string"/>
+      <arg column="building_name" javaType="string"/>
+      <arg column="room_no" javaType="string"/>
+      <arg column="handler_name" javaType="string"/>
+    </constructor>
+  </resultMap>
+  <sql id="columns">id, student_id, room_id, manager_id, category, title, description, image_urls,
+    status, handler_id, submitted_at, processed_at, completed_at, version, student_name, building_name, room_no, handler_name</sql>
+  <sql id="joined">
+    SELECT p.*, b.manager_id, p.student_id AS scope_student_id, b.manager_id AS scope_manager_id,
+           s.name AS student_name, b.name AS building_name, r.room_no, h.name AS handler_name
+    FROM repair p JOIN room r ON r.id = p.room_id JOIN building b ON b.id = r.building_id
+    JOIN sys_user s ON s.id = p.student_id LEFT JOIN sys_user h ON h.id = p.handler_id
+  </sql>
+  <select id="list" resultMap="repairRow">
+    SELECT <include refid="columns"/> FROM (<include refid="joined"/>) q
+    WHERE <include refid="com.dormitory.common.mapper.ScopeFragments.predicate"/>
+    <if test="status != null">AND q.status = #{status}</if>
+  </select>
+  <select id="detail" resultMap="repairRow">
+    <include refid="joined"/> WHERE p.id = #{id}
+  </select>
+  <select id="lock" resultMap="repairRow">
+    SELECT p.*, b.manager_id, NULL AS student_name, b.name AS building_name, r.room_no, NULL AS handler_name
+    FROM repair p JOIN room r ON r.id = p.room_id JOIN building b ON b.id = r.building_id
+    WHERE p.id = #{id} FOR UPDATE
+  </select>
+  <select id="logs" resultType="com.dormitory.modules.repair.RepairMapper$Log">
+    SELECT id, operator_id, action, note, before_status, after_status, operated_at
+    FROM repair_log WHERE repair_id = #{id} ORDER BY operated_at, id
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO repair (student_id, room_id, category, title, description, image_urls, submitted_at, created_at, updated_at)
+    VALUES (#{studentId}, #{roomId}, #{input.category}, TRIM(#{input.title}), TRIM(#{input.description}),
+      #{input.imageUrls,jdbcType=VARCHAR,typeHandler=com.dormitory.common.mapper.StringListJsonTypeHandler},
+      #{now}, #{now}, #{now})
+  </insert>
+  <update id="transition">
+    UPDATE repair SET status = #{after}, handler_id = #{handler,jdbcType=BIGINT},
+      processed_at = #{processed,jdbcType=TIMESTAMP}, completed_at = #{completed,jdbcType=TIMESTAMP},
+      version = version + 1, updated_at = #{now}
+    WHERE id = #{id} AND status = #{before} AND version = #{version}
+  </update>
+  <insert id="append">
+    INSERT INTO repair_log (repair_id, operator_id, action, note, before_status, after_status, operated_at, created_at)
+    VALUES (#{id}, #{operator}, #{action}, #{note}, #{before,jdbcType=VARCHAR}, #{after}, #{at}, #{at})
+  </insert>
+</mapper>

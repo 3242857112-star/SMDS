@@ -1,0 +1,10 @@
+# These files are checked against reviewed raw-byte SHA256 digests.
+/tools/verification/foundation-database/01-admin-accounts.sql.template text eol=lf
+/tools/verification/foundation-database/02-fixture-schema.sql.template text eol=lf
+/tools/verification/foundation-database/03-runtime-grants.sql.template text eol=lf
+/tools/verification/foundation-database/04-lock-only-recovery.sql.template text eol=lf
+/tools/verification/auth-database/00-preflight.sql text eol=lf
+/tools/verification/auth-database/01-schema.sql.template text eol=lf
+/tools/verification/auth-database/02-grants.sql.template text eol=lf
+/tools/verification/auth-database/03-cleanup.sql.template text eol=lf
+/tools/verification/auth-database/Invoke-AuthenticationValidation.ps1 text eol=lf
