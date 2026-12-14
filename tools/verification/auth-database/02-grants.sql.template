@@ -1,0 +1,8 @@
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='AUTH_IT_TEMPLATE_REQUIRES_APPROVED_PREPARATION';
+CREATE USER 'smds_it_member5_auth'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '{{AUTH_DB_PASSWORD}}' REQUIRE SSL ACCOUNT LOCK;
+CREATE USER 'smds_it_member5_auth_fixture'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '{{FIXTURE_DB_PASSWORD}}' REQUIRE SSL ACCOUNT LOCK;
+SET DEFAULT ROLE NONE TO 'smds_it_member5_auth'@'127.0.0.1', 'smds_it_member5_auth_fixture'@'127.0.0.1';
+GRANT SELECT ON `smds_test_member5_auth_it`.`sys_user` TO 'smds_it_member5_auth'@'127.0.0.1';
+GRANT SELECT (id), UPDATE (role), DELETE ON `smds_test_member5_auth_it`.`sys_user` TO 'smds_it_member5_auth_fixture'@'127.0.0.1';
+ALTER USER 'smds_it_member5_auth'@'127.0.0.1' ACCOUNT UNLOCK;
+ALTER USER 'smds_it_member5_auth_fixture'@'127.0.0.1' ACCOUNT UNLOCK;

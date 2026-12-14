@@ -1,0 +1,20 @@
+# Test classpath only. Candidate validation; no real pool, driver or database connections.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration,com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+  sql:
+    init:
+      mode: never
+  flyway:
+    enabled: false
+  liquibase:
+    enabled: false
+smds:
+  it:
+    jdbc-url: jdbc:mysql://${TEST_DB_HOST}:${TEST_DB_PORT}/${TEST_DB_NAME}
+logging:
+  level:
+    root: WARN

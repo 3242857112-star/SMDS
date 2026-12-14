@@ -1,0 +1,15 @@
+-- Review template. The approved operator must check version, TLS, object/account absence first.
+SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='AUTH_IT_TEMPLATE_REQUIRES_APPROVED_PREPARATION';
+CREATE DATABASE `smds_test_member5_auth_it` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE TABLE `smds_test_member5_auth_it`.`sys_user` (
+  id BIGINT NOT NULL PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(16) NOT NULL CHECK (role IN ('STUDENT','DORM_MANAGER','ADMIN')),
+  status VARCHAR(16) NOT NULL CHECK (status IN ('ACTIVE','DISABLED'))
+) ENGINE=InnoDB;
+INSERT INTO `smds_test_member5_auth_it`.`sys_user` (id,username,password_hash,role,status) VALUES
+  (101,'auth_student','{{HASH_STUDENT}}','STUDENT','ACTIVE'),
+  (102,'auth_disabled','{{HASH_DISABLED}}','STUDENT','DISABLED'),
+  (103,'auth_role','{{HASH_ROLE}}','STUDENT','ACTIVE'),
+  (104,'auth_delete','{{HASH_DELETE}}','STUDENT','ACTIVE');

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.foundation.business.BusinessPersistenceTest$ScopedRepairMapper">
+  <select id="select" resultType="long">
+    SELECT q.id FROM (
+      SELECT r.id, r.created_at, r.student_id AS scope_student_id, b.manager_id AS scope_manager_id
+      FROM repair r JOIN room rm ON rm.id = r.room_id JOIN building b ON b.id = rm.building_id
+    ) q WHERE <include refid="com.dormitory.common.mapper.ScopeFragments.predicate"/>
+  </select>
+</mapper>

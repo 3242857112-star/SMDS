@@ -1,0 +1,24 @@
+# Test classpath only. Batch 1A always constructs a blocking DataSource, never a real pool.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration,com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+  datasource:
+    type: com.dormitory.foundation.support.CountingDataSource
+    url: jdbc:mysql://${TEST_DB_HOST}:${TEST_DB_PORT}/${TEST_DB_NAME}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}
+    hikari:
+      jdbc-url: jdbc:mysql://${TEST_DB_HOST}:${TEST_DB_PORT}/${TEST_DB_NAME}
+      username: ${TEST_DB_USERNAME}
+      password: ${TEST_DB_PASSWORD}
+      minimum-idle: 0
+      maximum-pool-size: 1
+  sql:
+    init:
+      mode: never
+logging:
+  level:
+    root: WARN
