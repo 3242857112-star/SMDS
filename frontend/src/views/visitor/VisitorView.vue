@@ -10,6 +10,7 @@ const props = defineProps({
   csrfHeaders: Function
 })
 const filters = reactive({ pageNum: 1, pageSize: 10, visitorName: '', status: '' })
+const criteria = reactive({ visitorName: '', status: '' })
 const draft = reactive({ visitorName: '', phone: '', purpose: '', expectedAt: '', studentId: '' })
 const rows = ref([])
 const total = ref(0)
@@ -34,11 +35,30 @@ async function run(work) {
   }
 }
 
-async function refresh() {
-  const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''))
+async function refresh(query = { ...filters }) {
+  const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== ''))
   const { data } = await listVisitors(params)
+  Object.assign(filters, query)
   rows.value = data.records
   total.value = data.total
+}
+
+function search() {
+  return run(async () => {
+    await refresh({ ...filters, ...criteria, pageNum: 1 })
+    detail.value = null
+    note.value = ''
+  })
+}
+
+async function refreshAfterWrite(pageNum = filters.pageNum) {
+  try {
+    await refresh({ ...filters, pageNum })
+    const lastPage = Math.max(1, Math.ceil(total.value / filters.pageSize))
+    if (filters.pageNum > lastPage) await refresh({ ...filters, pageNum: lastPage })
+  } catch {
+    failure.value = '操作已完成，但列表刷新失败。请点击查询重新加载。'
+  }
 }
 
 function open(row) {
@@ -51,8 +71,7 @@ function open(row) {
 
 function showPage(page) {
   if (page < 1) return
-  filters.pageNum = page
-  return run(refresh)
+  return run(() => refresh({ ...filters, pageNum: page }))
 }
 
 function create() {
@@ -63,8 +82,7 @@ function create() {
     if (response.code !== 201) throw new Error('登记响应格式异常')
     notice.value = '登记成功'
     Object.assign(draft, { visitorName: '', phone: '', purpose: '', expectedAt: '', studentId: '' })
-    filters.pageNum = 1
-    await refresh()
+    await refreshAfterWrite(1)
   })
 }
 
@@ -78,10 +96,15 @@ function action(kind) {
     if (kind === 'cancel') await cancelVisitor(row.id, { version: row.version, cancelReason: note.value }, headers)
     if (kind === 'enter') await enterVisitor(row.id, { version: row.version, remark: note.value || null }, headers)
     if (kind === 'leave') await leaveVisitor(row.id, { version: row.version, remark: note.value || null }, headers)
-    detail.value = (await getVisitor(row.id)).data
+    detail.value = null
     note.value = ''
     notice.value = '状态已更新'
-    await refresh()
+    await refreshAfterWrite()
+    try {
+      detail.value = (await getVisitor(row.id)).data
+    } catch {
+      failure.value = failure.value || '状态已更新，但详情刷新失败。请从列表重新打开。'
+    }
   })
 }
 
@@ -101,7 +124,7 @@ watch(() => props.enabled, value => {
       <form @submit.prevent="create">
         <h2>访客登记</h2>
         <fieldset :disabled="busy || !csrfHeaders">
-          <label v-if="mayManage">被访学生编号 <input v-model.trim="draft.studentId" required inputmode="numeric"></label>
+          <label v-if="mayManage">被访学生 ID <input v-model.trim="draft.studentId" required inputmode="numeric"></label>
           <label>访客姓名 <input v-model="draft.visitorName" required maxlength="50"></label>
           <label>联系电话 <input v-model="draft.phone" maxlength="20"></label>
           <label>来访目的 <input v-model="draft.purpose" required maxlength="255"></label>
@@ -109,10 +132,10 @@ watch(() => props.enabled, value => {
           <button>登记</button>
         </fieldset>
       </form>
-      <form @submit.prevent="showPage(1)">
+      <form @submit.prevent="search">
         <h2>访问记录</h2>
-        <label>姓名 <input v-model.trim="filters.visitorName" maxlength="50"></label>
-        <label>状态 <select v-model="filters.status">
+        <label>姓名 <input v-model.trim="criteria.visitorName" maxlength="50"></label>
+        <label>状态 <select v-model="criteria.status">
           <option value="">全部</option>
           <option v-for="(label, key) in states" :key="key" :value="key">{{ label }}</option>
         </select></label>
