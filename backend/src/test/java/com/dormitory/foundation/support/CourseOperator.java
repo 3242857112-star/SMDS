@@ -189,6 +189,21 @@ public final class CourseOperator {
         try{check(input.length==64);return HexFormat.of().parseHex(input,0,64);}
         finally{Arrays.fill(input,(char)0);}
     }
+    static Path historicalEvidencePath() {
+        check(IO != null);
+        String input = IO.readLine("Absolute path to independently archived course evidence: ");
+        check(input != null && !input.isBlank());
+        Path path = Path.of(input.trim());
+        check(path.isAbsolute() && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS));
+        return path;
+    }
+
+    static byte[] readHistoricalEvidence(Path path) throws Exception {
+        byte[] bytes = Files.readAllBytes(path);
+        CourseTrust.digest(bytes, "73806D349BF35160C4363377C220E557069CF827A5834A903C4C70D04F3FEA5E");
+        return bytes;
+    }
+
     static void execute(String[] args)throws Exception{
         if(args.length==2&&args[1].equals("offline")){
             local(false,args[0]);local(true,args[0]);schema();
@@ -225,9 +240,7 @@ public final class CourseOperator {
         var flow=new CourseFlow(l);
         flow.move(AUTHORIZED);
         try{
-        var original=Path.of("D:/java实验/SMDS-课程整改/最终交付准备/V3验收/五模块完整复验/访客续跑/工程/backend/target/course-runs/80c13933-4196-45cf-96fa-b614309b3720/ledger.tsv");
-        byte[] saved=Files.readAllBytes(original);
-        CourseTrust.digest(saved,"73806D349BF35160C4363377C220E557069CF827A5834A903C4C70D04F3FEA5E");
+        byte[] saved = readHistoricalEvidence(historicalEvidencePath());
         var expected=new java.util.TreeMap<String,String>();
         for(String line:new String(saved,java.nio.charset.StandardCharsets.UTF_8).lines().toList()){
             String[] fields=line.split("\t",-1);

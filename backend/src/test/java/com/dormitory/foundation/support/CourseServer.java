@@ -56,6 +56,8 @@ final class CourseServer {
         return app;
     }
     static void start(SyntheticDataLedger l,String uuid,Permit permit)throws Exception{
+        Path historicalEvidence = historicalEvidencePath();
+        readHistoricalEvidence(historicalEvidence);
         String password=secret("Re-enter course application account secret");
         var app=application();
         var audit=new CourseAudit(l);
@@ -94,7 +96,7 @@ final class CourseServer {
                 http.next(i);
                 if(i<STEPS.indexOf("BROWSER_E2E")){
                     http.drain(false,15000);
-                    CourseTrust.digest(Files.readAllBytes(Path.of("D:/java实验/SMDS-课程整改/最终交付准备/V3验收/五模块完整复验/访客续跑/工程/backend/target/course-runs/80c13933-4196-45cf-96fa-b614309b3720/ledger.tsv")),"73806D349BF35160C4363377C220E557069CF827A5834A903C4C70D04F3FEA5E");
+                    readHistoricalEvidence(historicalEvidence);
                     l.event(step.equals("RACE_TWO_CONNECTIONS")
                             ? "STAGE_NOT_RUN RACE_TWO_CONNECTIONS COURSE_OPTIONAL" : "STAGE_OK "+step);
                     continue;
