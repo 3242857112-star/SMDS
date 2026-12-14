@@ -13,20 +13,20 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 public final class VisitorApi {
     private VisitorApi() {}
 
-    public record Create(@NotBlank @Size(max = 50) String visitorName,
-                         @Size(max = 20) String phone,
-                         @NotBlank @Size(max = 255) String purpose,
+    public record Create(@JsonDeserialize(using = StringOnly.class) @NotBlank @Size(max = 50) String visitorName,
+                         @JsonDeserialize(using = StringOnly.class) @Size(max = 20) String phone,
+                         @JsonDeserialize(using = StringOnly.class) @NotBlank @Size(max = 255) String purpose,
                          @NotBlank @Pattern(regexp = "[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}")
                          @JsonDeserialize(using = StringOnly.class) String expectedAt,
                          @Pattern(regexp = "[1-9][0-9]{0,18}") @JsonDeserialize(using = StringOnly.class) String studentId) {
         @JsonAnySetter public void unknown(String key, Object value) { rejectUnknown(); }
     }
     public record Action(@NotNull @Min(0) @Max(4294967295L) @JsonDeserialize(using = IntegerOnly.class) Long version,
-                         @Size(max = 255) String remark) {
+                         @JsonDeserialize(using = StringOnly.class) @Size(max = 255) String remark) {
         @JsonAnySetter public void unknown(String key, Object value) { rejectUnknown(); }
     }
     public record Cancel(@NotNull @Min(0) @Max(4294967295L) @JsonDeserialize(using = IntegerOnly.class) Long version,
-                         @NotBlank @Size(max = 255) String cancelReason) {
+                         @JsonDeserialize(using = StringOnly.class) @NotBlank @Size(max = 255) String cancelReason) {
         @JsonAnySetter public void unknown(String key, Object value) { rejectUnknown(); }
     }
     private static void rejectUnknown() { throw new IllegalArgumentException("Unsupported visitor request field"); }

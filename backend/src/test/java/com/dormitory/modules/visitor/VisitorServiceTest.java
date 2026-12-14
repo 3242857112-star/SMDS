@@ -11,6 +11,13 @@ import com.dormitory.modules.visitor.VisitorPorts.*;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.*;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -99,6 +106,60 @@ class VisitorServiceTest {
         when(mapper.transition(current,Status.INSIDE,NOW,11,null)).thenReturn(1);
         assertThrows(IllegalStateException.class, () -> service.enter(1,new Action(1L,null)));
         verify(mapper,never()).detail(1);
+    }
+
+    @Test void leaveFailsWhenItsLogIsMissing() {
+        Key inside = key(Status.INSIDE,1,NOW.minusMinutes(1));
+        when(mapper.locate(1)).thenReturn(inside);
+        when(mapper.lock(1)).thenReturn(inside);
+        when(mapper.transition(inside,Status.LEFT,NOW,11,"离场")).thenReturn(1);
+
+        assertThrows(IllegalStateException.class, () -> service.leave(1,new Action(1L,"离场")));
+        var order = inOrder(mapper);
+        order.verify(mapper).transition(inside,Status.LEFT,NOW,11,"离场");
+        order.verify(mapper).appendLog(1,11,"LEAVE",NOW,"离场");
+        verify(mapper,never()).detail(1);
+    }
+
+    @Test void failedLogRollsBackVisitorStatusThroughTransactionProxy() {
+        var database = new EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true).build();
+        try {
+            var jdbc = new JdbcTemplate(database);
+            jdbc.execute("CREATE TABLE visitor_fixture (id BIGINT PRIMARY KEY, status VARCHAR(20), version BIGINT)");
+            jdbc.update("INSERT INTO visitor_fixture VALUES (1, 'REGISTERED', 0)");
+            Key current = key(Status.REGISTERED,0,null);
+            when(mapper.locate(1)).thenReturn(current);
+            when(mapper.lock(1)).thenReturn(current);
+            when(mapper.transition(current,Status.INSIDE,NOW,11,null)).thenAnswer(call ->
+                    jdbc.update("UPDATE visitor_fixture SET status = 'INSIDE', version = 1 WHERE id = 1"));
+            when(mapper.appendLog(1,11,"ENTER",NOW,null)).thenReturn(0);
+
+            var interceptor = new TransactionInterceptor();
+            interceptor.setTransactionManager(new DataSourceTransactionManager(database));
+            interceptor.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
+            var factory = new ProxyFactory(service);
+            factory.setProxyTargetClass(true);
+            factory.addAdvice(interceptor);
+            VisitorService transactionalService = (VisitorService) factory.getProxy();
+
+            assertThrows(IllegalStateException.class, () -> transactionalService.enter(1,new Action(0L,null)));
+            verify(mapper).appendLog(1,11,"ENTER",NOW,null);
+            assertEquals("REGISTERED",jdbc.queryForObject("SELECT status FROM visitor_fixture WHERE id = 1",String.class));
+            assertEquals(0L,jdbc.queryForObject("SELECT version FROM visitor_fixture WHERE id = 1",Long.class));
+        } finally {
+            database.shutdown();
+        }
+    }
+
+    @Test void cancellationWithCurrentVersionRejectsAnInsideVisitor() {
+        Key inside = key(Status.INSIDE,1,NOW);
+        when(mapper.locate(1)).thenReturn(inside);
+        when(mapper.lock(1)).thenReturn(inside);
+
+        assertEquals(409,assertThrows(BusinessException.class,
+                () -> service.cancel(1,new Cancel(1L,"取消"))).getStatus().value());
+        verify(mapper,never()).transition(any(),any(),any(),anyLong(),any());
+        verify(mapper,never()).appendLog(anyLong(),anyLong(),anyString(),any(),any());
     }
 
     @Test void leaveUsesHistoricalRoomAndCancelDoesNotCreateAudit() {
