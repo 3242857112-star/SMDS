@@ -18,7 +18,7 @@ public final class TestDatabaseEnvironmentPostProcessor implements EnvironmentPo
         if (Arrays.asList(environment.getActiveProfiles()).contains("test-it") && !IsolatedTestBootstrap.integrationAdmitted()) {
             TestDatabaseGuard.reject("UNCONTROLLED_INTEGRATION_MODE");
         }
-        if (requiresAdmission(environment) && !IsolatedTestBootstrap.admitted()) {
+        if (requiresAdmission(environment) && !IsolatedTestBootstrap.admitted() && !IsolatedTestBootstrap.courseAdmitted(application, environment)) {
             CountingDataSource.trace().event("guardEntered");
             TestDatabaseGuard.reject("UNCONTROLLED_BOOT_DATABASE_MODE");
         }

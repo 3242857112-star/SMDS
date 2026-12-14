@@ -22,7 +22,8 @@ class SessionIdentityRevalidationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         var sessionUser = currentUser.find().orElse(null);
-        if (sessionUser != null && !SecurityConfig.isHealth(request)) {
+        // Revoking a local session needs no database access. CSRF and authorization still run.
+        if (sessionUser != null && !SecurityConfig.isHealth(request) && !SecurityConfig.isLogout(request)) {
             CurrentUserSnapshot fresh;
             try {
                 fresh = identities.byId(sessionUser.id()).orElse(null);

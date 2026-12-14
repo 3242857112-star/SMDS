@@ -44,6 +44,7 @@ class AuthController {
 
     @PostMapping("/logout")
     ResponseEntity<Result<Void>> logout(HttpServletRequest request, HttpServletResponse response) {
+        currentUser.require();
         auth.logout(request, response);
         return noStore(null);
     }

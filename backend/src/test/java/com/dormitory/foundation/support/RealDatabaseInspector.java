@@ -39,7 +39,7 @@ public final class RealDatabaseInspector {
     }
 
     public static void verify(Connection connection, IntegrationTargetPolicy.Permit permit) throws SQLException {
-        if (permit.database().equals(IntegrationTargetPolicy.AUTH_DB)) {
+        if (permit.database().equals(IntegrationTargetPolicy.MAPPER_DB) || permit.database().equals(IntegrationTargetPolicy.AUTH_DB)) {
             verifyAuth(connection, permit);
             return;
         }
@@ -130,7 +130,11 @@ public final class RealDatabaseInspector {
             try (var r = statement.executeQuery(ScopedSql.GRANTS)) {
                 var lines = new java.util.ArrayList<String>();
                 while (r.next()) { lines.add(r.getString(1)); }
-                verifyAuthGrants(permit.candidateStage(), principal, lines);
+                if (permit.database().equals(IntegrationTargetPolicy.MAPPER_DB)) {
+                    MapperSqlScope.verifyGrants(permit.candidateStage(), principal, lines);
+                } else {
+                    verifyAuthGrants(permit.candidateStage(), principal, lines);
+                }
             }
             try (var r = statement.executeQuery("SHOW SESSION STATUS LIKE 'Ssl_cipher'")) {
                 if (!r.next() || r.getString(2).isBlank()) { fail("AUTH_TLS_REQUIRED"); }

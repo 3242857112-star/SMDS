@@ -104,6 +104,22 @@ class SecurityContractTest {
         assertStatus(401, browser.get("/api/auth/me"));
     }
 
+    @Test void logoutDuringIdentityStoreFailureRequiresCsrfAndRevokesTheSession() throws Exception {
+        var browser = authenticated();
+        String token = browser.csrf();
+        String oldCookie = browser.cookie;
+        when(identities.byId(ID)).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("fixture"));
+
+        assertStatus(500, browser.get("/api/auth/me"));
+        assertStatus(403, browser.post("/api/auth/logout", null, "{}"));
+        assertStatus(403, browser.post("/api/auth/logout", "invalid", "{}"));
+        assertStatus(200, browser.post("/api/auth/logout", token, "{}"));
+
+        browser.cookie = oldCookie;
+        assertStatus(401, browser.get("/api/auth/me"));
+        assertStatus(401, browser.post("/api/auth/logout", token, "{}"));
+    }
+
     @Test void concurrentSessionsAreIndependentAndExpiredSessionIsRejected() throws Exception {
         var first = new Browser();
         var second = new Browser();

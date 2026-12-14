@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.modules.accommodation.AccommodationMapper">
+  <sql id="from">
+    FROM (SELECT a.*, a.student_id AS scope_student_id, b.manager_id AS scope_manager_id,
+                 u.name AS student_name, u.identity_no AS student_number, b.id AS building_id,
+                 b.name AS building_name, r.room_no
+          FROM accommodation a JOIN room r ON r.id = a.room_id JOIN building b ON b.id = r.building_id
+          JOIN sys_user u ON u.id = a.student_id) q
+  </sql>
+  <sql id="columns">q.id, q.student_id, q.room_id, q.bed_no, q.check_in_at, q.check_out_at, q.status, q.operator_id</sql>
+  <sql id="scope"><include refid="com.dormitory.common.mapper.ScopeFragments.predicate"/></sql>
+  <sql id="filters">
+    <if test="filter != null">
+      <if test="filter.studentId != null">AND q.student_id = #{filter.studentId}</if>
+      <if test="filter.buildingId != null">AND q.building_id = #{filter.buildingId}</if>
+      <if test="filter.status != null">AND q.status = #{filter.status}</if>
+    </if>
+  </sql>
+  <select id="list" resultType="com.dormitory.modules.accommodation.AccommodationMapper$Listing">
+    SELECT <include refid="columns"/>, q.student_name, q.student_number, q.building_name, q.room_no
+    <include refid="from"/> WHERE <include refid="scope"/> <include refid="filters"/>
+    <choose>
+      <when test="ascending">ORDER BY q.created_at ASC, q.id ASC</when>
+      <otherwise>ORDER BY q.created_at DESC, q.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="count" resultType="long">
+    SELECT COUNT(*) <include refid="from"/> WHERE <include refid="scope"/> <include refid="filters"/>
+  </select>
+  <select id="find" resultType="com.dormitory.modules.accommodation.domain.Accommodation">
+    SELECT <include refid="columns"/> <include refid="from"/> WHERE q.id = #{id} AND <include refid="scope"/>
+  </select>
+  <select id="logs" resultType="com.dormitory.modules.accommodation.domain.AccommodationLog">
+    SELECT l.accommodation_id, l.source_accommodation_id, l.student_id, l.from_room_id, l.from_bed_no,
+           l.to_room_id, l.to_bed_no, l.action, l.operator_id, l.operated_at, l.reason
+    FROM accommodation_log l
+    JOIN (SELECT a.id, a.student_id AS scope_student_id, b.manager_id AS scope_manager_id
+          FROM accommodation a JOIN room r ON r.id = a.room_id JOIN building b ON b.id = r.building_id) q
+      ON q.id = l.accommodation_id
+    WHERE l.accommodation_id = #{id} AND <include refid="scope"/> ORDER BY l.operated_at DESC, l.id DESC
+  </select>
+  <select id="activeRoom" resultType="long">
+    SELECT room_id FROM accommodation WHERE active_student_id = #{student}
+  </select>
+  <select id="lockActiveRoom" resultType="long">
+    SELECT room_id FROM accommodation WHERE active_student_id = #{student} FOR UPDATE
+  </select>
+  <select id="occupied" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM accommodation WHERE active_room_id = #{room} AND active_bed_no = #{bed})
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO accommodation (student_id, room_id, bed_no, check_in_at, status, operator_id, created_at, updated_at)
+    VALUES (#{row.studentId}, #{row.roomId}, #{row.bedNo}, #{row.checkInAt}, 'ACTIVE', #{row.operatorId},
+            #{row.checkInAt}, #{row.checkInAt})
+  </insert>
+  <update id="close">
+    UPDATE accommodation SET status = #{status}, check_out_at = #{checkOutAt}, operator_id = #{operatorId},
+      updated_at = #{checkOutAt}
+    WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+  <insert id="append">
+    INSERT INTO accommodation_log (accommodation_id, source_accommodation_id, student_id, from_room_id,
+      from_bed_no, to_room_id, to_bed_no, action, operator_id, operated_at, reason, created_at)
+    VALUES (#{accommodationId}, #{sourceAccommodationId,jdbcType=BIGINT}, #{studentId},
+      #{fromRoomId,jdbcType=BIGINT}, #{fromBedNo,jdbcType=SMALLINT}, #{toRoomId,jdbcType=BIGINT},
+      #{toBedNo,jdbcType=SMALLINT}, #{action}, #{operatorId}, #{operatedAt}, #{reason}, #{operatedAt})
+  </insert>
+</mapper>

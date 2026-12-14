@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dormitory.modules.visitor.VisitorMapper">
+  <sql id="rowColumns">
+    v.id, v.visitor_name, v.phone, v.student_id, s.name AS student_name, v.room_id,
+    r.room_no, b.id AS building_id, b.name AS building_name, b.manager_id, v.purpose,
+    v.expected_at, v.entered_at, v.left_at, v.status, v.registered_by, registrar.name AS registered_by_name,
+    v.version, v.created_at, v.updated_at, v.cancelled_at, v.cancelled_by,
+    canceller.name AS cancelled_by_name, v.cancel_reason
+  </sql>
+  <sql id="rowTables">
+    FROM visitor v JOIN sys_user s ON s.id=v.student_id
+    JOIN room r ON r.id=v.room_id JOIN building b ON b.id=r.building_id
+    JOIN sys_user registrar ON registrar.id=v.registered_by
+    LEFT JOIN sys_user canceller ON canceller.id=v.cancelled_by
+  </sql>
+  <sql id="filters">
+    <where>
+      <choose>
+        <when test="filter == null">1=0</when>
+        <when test="filter.selfId != null">v.student_id=#{filter.selfId}</when>
+        <when test="filter.managerId != null">b.manager_id=#{filter.managerId}</when>
+      </choose>
+      <if test="filter != null">
+        <if test="filter.status != null">AND v.status=#{filter.status}</if>
+        <if test="filter.studentId != null">AND v.student_id=#{filter.studentId}</if>
+        <if test="filter.roomId != null">AND v.room_id=#{filter.roomId}</if>
+        <if test="filter.buildingId != null">AND b.id=#{filter.buildingId}</if>
+        <if test="filter.expectedFrom != null">AND v.expected_at &gt;= #{filter.expectedFrom}</if>
+        <if test="filter.expectedTo != null">AND v.expected_at &lt;= #{filter.expectedTo}</if>
+        <if test="filter.visitorNameLike != null">AND v.visitor_name LIKE #{filter.visitorNameLike} ESCAPE '!'</if>
+      </if>
+    </where>
+  </sql>
+  <select id="list" resultType="com.dormitory.modules.visitor.VisitorMapper$Row">
+    SELECT <include refid="rowColumns"/> <include refid="rowTables"/> <include refid="filters"/>
+    <choose>
+      <when test="page.ascending">ORDER BY v.created_at ASC, v.id ASC</when>
+      <otherwise>ORDER BY v.created_at DESC, v.id DESC</otherwise>
+    </choose>
+    LIMIT #{page.pageSize} OFFSET #{page.offsetValue}
+  </select>
+  <select id="count" resultType="long">
+    SELECT COUNT(*) <include refid="rowTables"/> <include refid="filters"/>
+  </select>
+  <select id="detail" resultType="com.dormitory.modules.visitor.VisitorMapper$Row">
+    SELECT <include refid="rowColumns"/> <include refid="rowTables"/> WHERE v.id=#{id}
+  </select>
+  <select id="logs" resultType="com.dormitory.modules.visitor.VisitorMapper$Log">
+    SELECT l.id,l.visitor_id,l.operator_id,u.name AS operator_name,l.action,l.operated_at,l.remark,l.created_at
+    FROM visitor_log l JOIN sys_user u ON u.id=l.operator_id
+    WHERE l.visitor_id=#{id} ORDER BY l.operated_at ASC,l.id ASC
+  </select>
+  <sql id="keyColumns">id,student_id,room_id,status,version,entered_at</sql>
+  <select id="locate" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
+    SELECT <include refid="keyColumns"/> FROM visitor WHERE id=#{id}
+  </select>
+  <select id="lock" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
+    SELECT <include refid="keyColumns"/> FROM visitor WHERE id=#{id} FOR UPDATE
+  </select>
+  <select id="lockDuplicate" resultType="java.lang.Long">
+    SELECT id FROM visitor
+    WHERE student_id=#{studentId} AND room_id=#{roomId} AND visitor_name=#{visitorName}
+      AND phone &lt;=&gt; #{phone,jdbcType=VARCHAR} AND expected_at=#{expectedAt}
+      AND status IN ('REGISTERED','INSIDE')
+    ORDER BY id LIMIT 1 FOR UPDATE
+  </select>
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO visitor(visitor_name,phone,student_id,room_id,purpose,expected_at,status,registered_by,version,created_at,updated_at)
+    VALUES(#{visit.visitorName},#{visit.phone,jdbcType=VARCHAR},#{visit.studentId},#{visit.roomId},#{purpose},
+           #{visit.expectedAt},'REGISTERED',#{registeredBy},0,#{now},#{now})
+  </insert>
+  <update id="transition">
+    UPDATE visitor SET status=#{next},version=version+1,updated_at=#{now},
+    <choose>
+      <when test="next.name() == 'INSIDE'">entered_at=#{now}</when>
+      <when test="next.name() == 'LEFT'">left_at=#{now}</when>
+      <otherwise>cancelled_at=#{now},cancelled_by=#{operator},cancel_reason=#{reason}</otherwise>
+    </choose>
+    WHERE id=#{old.id} AND status=#{old.status} AND version=#{old.version} AND version &lt; 4294967295
+    <choose>
+      <when test="next.name() == 'INSIDE' or next.name() == 'CANCELLED'">AND status='REGISTERED'</when>
+      <when test="next.name() == 'LEFT'">AND status='INSIDE' AND entered_at &lt;= #{now}</when>
+      <otherwise>AND 1=0</otherwise>
+    </choose>
+  </update>
+  <insert id="appendLog">
+    INSERT INTO visitor_log(visitor_id,operator_id,action,operated_at,remark,created_at)
+    VALUES(#{id},#{operator},#{action},#{now},#{remark,jdbcType=VARCHAR},#{now})
+  </insert>
+  <select id="lockInside" resultType="java.lang.Long">
+    SELECT id FROM visitor WHERE room_id=#{roomId} AND status='INSIDE'
+    <if test="studentId != null">AND student_id=#{studentId}</if>
+    ORDER BY id LIMIT 1 FOR UPDATE
+  </select>
+  <select id="lockRoomLifecycleRows" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
+    SELECT <include refid="keyColumns"/> FROM visitor
+    WHERE room_id=#{roomId} AND status IN ('REGISTERED','INSIDE') ORDER BY id FOR UPDATE
+  </select>
+</mapper>

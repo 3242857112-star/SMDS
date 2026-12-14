@@ -9,7 +9,11 @@ public final class RealDatabaseAuthorization {
     private RealDatabaseAuthorization() { }
     public static boolean approved(ConfigurableEnvironment env) {
         TestDatabaseGuard.auditPropertySources(env);
-        return ("AUTH".equals(System.getProperty("smds.it.phase")) ? AUTH_REQUEST_ID : REQUEST_ID)
+        return (switch (System.getProperty("smds.it.phase", "")) {
+            case "MAPPER" -> "SMDS-FOUNDATION-MAPPER-IT";
+            case "AUTH" -> AUTH_REQUEST_ID;
+            default -> REQUEST_ID;
+        })
                 .equals(env.getProperty("TEST_DB_APPROVAL_ID"))
                 && "true".equals(System.getProperty("smds.it.real-authorized"));
     }

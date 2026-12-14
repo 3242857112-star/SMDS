@@ -30,6 +30,14 @@ public final class GuardedIntegrationDataSource implements DataSource, Initializ
         }
         return new GuardedIntegrationDataSource(environment, permit);
     }
+    public static GuardedIntegrationDataSource forMapper(ConfigurableEnvironment environment) {
+        var permit = TestDatabaseGuard.validateIntegration(environment);
+        if (!permit.realExecution() || !IntegrationTargetPolicy.MAPPER_DB.equals(permit.database())) {
+            TestDatabaseGuard.reject("NOT_A_MAPPER_PERMIT");
+        }
+        return new GuardedIntegrationDataSource(environment, permit);
+    }
+
     @Override public void afterPropertiesSet() { trace.event("initCallbackCalled"); }
     @Override public Connection getConnection() throws SQLException {
         trace.event("getConnectionCalls");

@@ -61,6 +61,7 @@ public class SecurityConfig {
     }
 
     static boolean isHealth(HttpServletRequest request) { return matches(request, "GET", "/api/health"); }
+    static boolean isLogout(HttpServletRequest request) { return matches(request, "POST", "/api/auth/logout"); }
     private static boolean isLogin(HttpServletRequest request) { return matches(request, "POST", "/api/auth/login"); }
     private static boolean missingApiRead(HttpServletRequest request, RequestMappingHandlerMapping mappings) {
         if (!"GET".equals(request.getMethod()) || !request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {

@@ -1,0 +1,59 @@
+package com.dormitory.modules.room;
+
+import java.util.Map;
+import java.util.Set;
+import com.dormitory.exception.BusinessException;
+import com.dormitory.modules.visitor.VisitorLifecycleService;
+import com.dormitory.security.scope.ResourceAccessService;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class RoomCourseTest {
+    @Test void cannotSetCapacityBelowHighestOccupiedBed() {
+        var mapper = mock(RoomMapper.class);
+        var locks = mock(RoomLocks.class);
+        var service = new RoomService(mapper, locks, mock(ResourceAccessService.class),
+                mock(VisitorLifecycleService.class));
+        when(locks.lock(Set.of(4L))).thenReturn(Map.of(4L, new RoomLocks.Room(4, 1, 2, 4, 1, true, true)));
+        when(mapper.largestActiveBed(4L)).thenReturn(4);
+        var error = assertThrows(BusinessException.class,
+                () -> service.update("4", new RoomInput("401", 4, "STANDARD", 2)));
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(mapper, never()).update(any());
+    }
+    @Test void failedRoomUpdateRollsBackPendingVisitorCancellation() {
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                "jdbc:h2:mem:roomrollback;DB_CLOSE_DELAY=-1", "sa", "");
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(source);
+        jdbc.execute("CREATE TABLE room_probe(status VARCHAR(20))");
+        jdbc.execute("CREATE TABLE visitor_probe(status VARCHAR(20))");
+        jdbc.update("INSERT INTO room_probe VALUES ('AVAILABLE')");
+        jdbc.update("INSERT INTO visitor_probe VALUES ('REGISTERED')");
+        try {
+            var mapper = mock(RoomMapper.class);
+            var locks = mock(RoomLocks.class);
+            var visitors = mock(VisitorLifecycleService.class);
+            var service = new RoomService(mapper, locks, mock(ResourceAccessService.class), visitors);
+            when(locks.lock(Set.of(4L))).thenReturn(Map.of(4L, new RoomLocks.Room(4, 1, 2, 4, 0, true, true)));
+            var now = java.time.LocalDateTime.now();
+            when(mapper.detail(4)).thenReturn(new RoomMapper.Row(4, 1, 2, "A", "401", 4,
+                    "STANDARD", 4, 0, "AVAILABLE", now, now));
+            when(visitors.cancelRegisteredForRoom(4, "房间停用"))
+                    .thenAnswer(call -> jdbc.update("UPDATE visitor_probe SET status='CANCELLED'"));
+            when(mapper.status(eq(4L), eq("DISABLED"), any())).thenAnswer(call -> {
+                jdbc.update("UPDATE room_probe SET status='DISABLED'");
+                return 0;
+            });
+            var tx = new org.springframework.transaction.support.TransactionTemplate(
+                    new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
+            assertThrows(BusinessException.class, () ->
+                    tx.executeWithoutResult(status -> service.changeStatus("4", "DISABLED")));
+            assertEquals("AVAILABLE", jdbc.queryForObject("SELECT status FROM room_probe", String.class));
+            assertEquals("REGISTERED", jdbc.queryForObject("SELECT status FROM visitor_probe", String.class));
+        } finally {
+            jdbc.execute("SHUTDOWN");
+        }
+    }
+}

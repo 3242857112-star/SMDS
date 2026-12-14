@@ -42,6 +42,7 @@ public final class ScopedSql {
     public static void check(String sql, String stage) throws SQLException {
         boolean admitted = switch (stage) {
             case "AUTH" -> Set.of(AUTH_LOGIN, AUTH_USER).contains(sql);
+            case "MAPPER_READ", "MAPPER_WRITE" -> MapperSqlScope.allows(sql, stage.equals("MAPPER_WRITE"));
             case "AUTH_FIXTURE" -> Set.of(AUTH_ROLE, AUTH_DELETE).contains(sql);
             default -> READ.contains(sql) || (stage.equals("C") && WRITE.contains(sql));
         };

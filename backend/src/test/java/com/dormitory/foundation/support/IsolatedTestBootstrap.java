@@ -69,6 +69,20 @@ public final class IsolatedTestBootstrap extends SpringBootContextLoader {
             "org.springframework.boot.test.context.SpringBootTestAnnotation",
             "org.springframework.test.context.support.DynamicPropertiesContextCustomizer");
 
+    private record CourseRun(SpringApplication app,CourseTarget.Permit permit) {}
+    private static final ThreadLocal<CourseRun> COURSE = new ThreadLocal<>();
+    static ConfigurableApplicationContext runCourse(SpringApplication app,CourseTarget.Permit p) {
+        CourseTarget.check(!p.admin && COURSE.get()==null && !admitted());
+        COURSE.set(new CourseRun(app,p));
+        try { return app.run(); } finally { COURSE.remove(); }
+    }
+    static boolean courseAdmitted(SpringApplication app,org.springframework.core.env.ConfigurableEnvironment env) {
+        var current=COURSE.get();
+        if(current==null || current.app()!=app) return false;
+        CourseTarget.spring(env,current.permit());
+        return true;
+    }
+
     public static boolean admitted() { return ACTIVE.get() != null; }
     /** Failure-injection seam only; all injected inputs still pass the same gates. */
     public static AutoCloseable probes(Consumer<SpringApplication> application,

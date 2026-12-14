@@ -38,4 +38,5 @@
 <profile><id>select-real-b-tests</id><activation><property><name>smds.it.phase</name><value>B</value></property></activation><properties><foundation.it.include>**/foundation/it/RealDatabaseIT.java</foundation.it.include></properties></profile>
 <profile><id>select-real-c-tests</id><activation><property><name>smds.it.phase</name><value>C</value></property></activation><properties><foundation.it.include>**/foundation/it/RealDatabaseIT.java</foundation.it.include></properties></profile>
 <profile><id>select-real-auth-tests</id><activation><property><name>smds.it.phase</name><value>AUTH</value></property></activation><properties><foundation.it.include>**/security/AuthenticationMySqlIT.java</foundation.it.include></properties></profile>
+<profile><id>select-mapper-tests</id><activation><property><name>smds.it.phase</name><value>MAPPER</value></property></activation><properties><foundation.it.include>**/business/MapperMySqlIT.java</foundation.it.include></properties></profile>
 </profiles></project>

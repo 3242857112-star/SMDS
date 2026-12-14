@@ -2,7 +2,7 @@
 
 ## 响应与接口
 
-统一响应使用 `Result<T>(code, message, data)`，HTTP 状态与 code 一致。成功 200，删除或无返回值操作使用 `Result.success(null)`。400 参数/格式错误，401 认证无效，403 权限或 CSRF 不满足，404 资源不存在，409 业务状态、唯一键、关联或并发冲突，500 未知或连接故障。错误 data 为 null，只返回可公开提示。按现有约定区分 403/404，不通过 FK 错误提示泄露记录存在性。登录、退出、当前用户与 CSRF 契约沿用[认证接入说明](公共认证与权限体系接入说明.md)。
+统一响应使用 `Result<T>(code, message, data)`，HTTP 状态与 code 一致。创建资源返回 HTTP 201，并用 `ResponseEntity.status(HttpStatus.CREATED).body(Result.created(vo))` 保持响应 code 为 201，可按接口约定添加 Location。查询和状态变更返回 HTTP 200 和 `Result.success(data)`，状态动作无需数据时使用 `Result.success(null)`。只有契约明确无响应体时才返回 HTTP 204，此时不返回 Result。访客登记返回 HTTP 201 与 `Result<VisitorVO>`，进出和取消仍返回 HTTP 200。400 参数/格式错误，401 认证无效，403 权限或 CSRF 不满足，404 资源不存在，409 业务状态、唯一键、关联或并发冲突，500 未知或连接故障。错误 data 为 null，只返回可公开提示。按现有约定区分 403/404，不通过 FK 错误提示泄露记录存在性。登录、退出、当前用户与 CSRF 契约沿用[认证接入说明](公共认证与权限体系接入说明.md)。
 
 集合用复数英文名，例如 /api/buildings、/api/rooms、/api/accommodations、/api/repairs、/api/visitors。GET 读列表和详情，无写副作用。POST 建立资源或触发明确状态命令，例如 /api/visitors/{id}/check-in。PUT 只用于已批准的幂等完整更新。DELETE 只用于已批准的删除语义，有引用或已冻结的禁删规则时拒绝。不要用通用修改接口绕开状态机。访客只提供冻结的六个端点。
 

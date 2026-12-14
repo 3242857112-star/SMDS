@@ -1,0 +1,163 @@
+<script setup>
+import { ElMessage } from 'element-plus'
+import { onMounted, reactive, ref } from 'vue'
+import { currentUser } from '../../api/auth'
+import { act, detail, list, submit } from '../../api/repair'
+
+const categories = { WATER: '供排水', ELECTRICITY: '用电', FURNITURE: '家具', OTHER: '其他' }
+const states = { SUBMITTED: '已提交', PROCESSING: '处理中', PENDING_CONFIRM: '待确认', COMPLETED: '已完成', CANCELLED: '已取消' }
+const actions = { start: '接单', resolve: '提交处理结果', confirm: '确认完成', reject: '要求重新处理', cancel: '取消报修' }
+const rows = ref([])
+const page = ref(1)
+const total = ref(0)
+const filter = ref('')
+const busy = ref(false)
+const creating = ref(false)
+const selected = ref(null)
+const dialog = ref(false)
+const next = ref('')
+const note = ref('')
+const draft = reactive({ category: 'OTHER', title: '', description: '', images: '' })
+
+function allowed(row) {
+  const user = currentUser.value
+  if (!user) return []
+  const own = row.studentId === user.id
+  const manager = user.role !== 'STUDENT'
+  if (row.status === 'SUBMITTED') return manager ? ['start', 'cancel'] : own ? ['cancel'] : []
+  if (row.status === 'PROCESSING' && (user.role === 'ADMIN' || row.handlerId === user.id)) return ['resolve']
+  if (row.status === 'PENDING_CONFIRM' && own) return ['confirm', 'reject']
+  return []
+}
+
+async function refresh() {
+  busy.value = true
+  try {
+    const { data } = await list({ pageNum: page.value, status: filter.value || undefined })
+    rows.value = data.records
+    total.value = data.total
+  } catch {
+    rows.value = []
+    total.value = 0
+  } finally {
+    busy.value = false
+  }
+}
+
+async function inspect(id) {
+  try {
+    const { data } = await detail(id)
+    selected.value = data
+    next.value = ''
+    note.value = ''
+    dialog.value = true
+  } catch {
+    dialog.value = false
+  }
+}
+
+async function create() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const { category, title, description, images } = draft
+    await submit({ category, title, description, imageUrls: images ? images.split('\n').map(x => x.trim()).filter(Boolean) : null })
+    creating.value = false
+    Object.assign(draft, { category: 'OTHER', title: '', description: '', images: '' })
+    page.value = 1
+    ElMessage.success('报修操作成功')
+    await refresh()
+  } catch {
+    // The request client reports the error.
+  } finally {
+    busy.value = false
+  }
+}
+
+async function transition() {
+  if (!selected.value || !next.value || !note.value.trim() || busy.value) return
+  busy.value = true
+  try {
+    const { id, version } = selected.value.repair
+    if (!window.confirm('确认' + actions[next.value] + '？')) return
+    await act(id, next.value, { version, note: note.value })
+    await inspect(id)
+    ElMessage.success('报修操作成功')
+    await refresh()
+  } catch {
+    // The request client reports the error.
+  } finally {
+    busy.value = false
+  }
+}
+
+function search() { page.value = 1; return refresh() }
+
+onMounted(refresh)
+</script>
+
+<template>
+  <section>
+    <h1>报修管理</h1>
+    <el-form inline @submit.prevent="search">
+      <el-form-item label="状态">
+        <el-select v-model="filter" placeholder="全部状态" clearable style="width: 140px">
+          <el-option v-for="(label, value) in states" :key="value" :label="label" :value="value" />
+        </el-select>
+      </el-form-item>
+      <el-button native-type="submit">查询</el-button>
+      <el-button v-if="currentUser?.role === 'STUDENT'" type="primary" @click="creating = true">提交报修</el-button>
+    </el-form>
+    <el-table v-loading="busy" :data="rows">
+      <el-table-column prop="title" label="标题" />
+      <el-table-column prop="studentName" label="学生" />
+      <el-table-column prop="buildingName" label="楼栋" />
+      <el-table-column prop="roomNo" label="房间" />
+      <el-table-column prop="handlerName" label="处理人" />
+      <el-table-column label="类别"><template #default="{ row }">{{ categories[row.category] }}</template></el-table-column>
+      <el-table-column label="状态"><template #default="{ row }">{{ states[row.status] }}</template></el-table-column>
+      <el-table-column prop="submittedAt" label="提交时间" min-width="160" />
+      <el-table-column label="操作">
+        <template #default="{ row }"><el-button link @click="inspect(row.id)">查看</el-button></template>
+      </el-table-column>
+    </el-table>
+    <el-pagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
+    <el-dialog v-model="creating" title="提交报修">
+      <el-form label-position="top" @submit.prevent="create">
+        <el-form-item label="类别">
+          <el-select v-model="draft.category">
+            <el-option v-for="(label, value) in categories" :key="value" :label="label" :value="value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="标题"><el-input v-model.trim="draft.title" maxlength="100" /></el-form-item>
+        <el-form-item label="问题描述"><el-input v-model.trim="draft.description" type="textarea" maxlength="2000" /></el-form-item>
+        <el-form-item label="图片引用（每行一项，最多五项）"><el-input v-model="draft.images" type="textarea" /></el-form-item>
+        <el-button native-type="submit" type="primary" :loading="busy">提交</el-button>
+      </el-form>
+    </el-dialog>
+    <el-dialog v-model="dialog" :title="selected?.repair.title ?? '报修详情'">
+      <template v-if="selected">
+        <p>{{ selected.repair.description }}</p>
+        <p>{{ states[selected.repair.status] }}</p>
+        <ul v-if="selected.repair.imageUrls?.length">
+          <li v-for="image in selected.repair.imageUrls" :key="image">{{ image }}</li>
+        </ul>
+        <h2>处理记录</h2>
+        <el-timeline>
+          <el-timeline-item v-for="log in selected.logs" :key="log.id" :timestamp="log.operatedAt">
+            {{ actions[log.action.toLowerCase()] ?? '提交报修' }} · {{ log.note }}
+          </el-timeline-item>
+        </el-timeline>
+        <el-form v-if="allowed(selected.repair).length" label-position="top" @submit.prevent="transition">
+          <el-form-item label="操作">
+            <el-select v-model="next">
+              <el-option v-for="value in allowed(selected.repair)" :key="value" :label="actions[value]" :value="value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="说明"><el-input v-model.trim="note" maxlength="1000" /></el-form-item>
+          <el-button type="primary" native-type="submit" :loading="busy">确认</el-button>
+        </el-form>
+      </template>
+    </el-dialog>
+  </section>
+</template>

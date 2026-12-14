@@ -18,6 +18,10 @@ public final class IntegrationTargetPolicy {
     public static final String AUTH_USER = "smds_it_member5_auth";
     public static final String AUTH_FIXTURE_USER = "smds_it_member5_auth_fixture";
 
+    public static final String MAPPER_DB = "smds_test_member5_mapper_it";
+    public static final String MAPPER_READ = "smds_it_member5_map_read";
+    public static final String MAPPER_WRITE = "smds_it_member5_map_write";
+
     private IntegrationTargetPolicy() { }
 
     static Permit validateCandidate(ConfigurableEnvironment env) {
@@ -43,14 +47,17 @@ public final class IntegrationTargetPolicy {
         }
         String candidate = required(env, "smds.it.account-stage");
         boolean auth = real && Set.of("AUTH", "AUTH_FIXTURE").contains(candidate);
-        if (!HOST.equals(host) || !PORT.equals(port) || !(auth ? AUTH_DB : NAME).equals(name)) {
+        boolean mapper = real && Set.of("MAPPER_READ", "MAPPER_WRITE").contains(candidate);
+        if (!HOST.equals(host) || !PORT.equals(port) || !(mapper ? MAPPER_DB : auth ? AUTH_DB : NAME).equals(name)) {
             TestDatabaseGuard.reject("INTEGRATION_TARGET_MISMATCH");
         }
-        if (!auth && !Set.of("B", "C").contains(candidate)) { TestDatabaseGuard.reject("CANDIDATE_STAGE_NOT_ADMITTED"); }
+        if (!mapper && !auth && !Set.of("B", "C").contains(candidate)) { TestDatabaseGuard.reject("CANDIDATE_STAGE_NOT_ADMITTED"); }
         String expectedUser = switch (candidate) {
             case "B" -> USER_B;
             case "C" -> USER_C;
             case "AUTH" -> AUTH_USER;
+            case "MAPPER_READ" -> MAPPER_READ;
+            case "MAPPER_WRITE" -> MAPPER_WRITE;
             case "AUTH_FIXTURE" -> AUTH_FIXTURE_USER;
             default -> throw new IllegalStateException("UNAPPROVED_ACCOUNT_STAGE");
         };
@@ -62,7 +69,7 @@ public final class IntegrationTargetPolicy {
                 || secret.equals(TestDatabaseGuard.SYNTHETIC_SECRET))) { TestDatabaseGuard.reject("REAL_SECRET_SOURCE_INVALID"); }
         String runId = null;
         if (real) {
-            if (!(auth ? "AUTH" : candidate).equals(System.getProperty("smds.it.phase"))) { TestDatabaseGuard.reject("REAL_STAGE_ACCOUNT_MISMATCH"); }
+            if (!(mapper ? "MAPPER" : auth ? "AUTH" : candidate).equals(System.getProperty("smds.it.phase"))) { TestDatabaseGuard.reject("REAL_STAGE_ACCOUNT_MISMATCH"); }
             runId = required(env, "TEST_DB_RUN_ID");
             try { if (!java.util.UUID.fromString(runId).toString().equals(runId)) { throw new IllegalArgumentException(); } }
             catch (IllegalArgumentException ex) { TestDatabaseGuard.reject("REAL_RUN_ID_INVALID"); }
@@ -74,7 +81,7 @@ public final class IntegrationTargetPolicy {
         if (url.toLowerCase(java.util.Locale.ROOT).contains("dormitory_management")) {
             TestDatabaseGuard.reject("FORMAL_DATABASE");
         }
-        if (!(auth ? "jdbc:mysql://" + HOST + ":" + PORT + "/" + AUTH_DB : URL).equals(url)) { TestDatabaseGuard.reject("INTEGRATION_JDBC_URL_MISMATCH"); }
+        if (!("jdbc:mysql://" + HOST + ":" + PORT + "/" + name).equals(url)) { TestDatabaseGuard.reject("INTEGRATION_JDBC_URL_MISMATCH"); }
         return new Permit(candidate, host, port, name, user, secret, url, real, runId);
     }
 
@@ -100,7 +107,7 @@ public final class IntegrationTargetPolicy {
         public String runId() { return runId; }
         public String account() { return user; }
         public String database() { return name; }
-        public boolean readOnly() { return Set.of("B", "AUTH").contains(candidate); }
+        public boolean readOnly() { return Set.of("B", "AUTH", "MAPPER_READ").contains(candidate); }
         void configurePool(com.zaxxer.hikari.HikariDataSource pool) {
             if (!real) { TestDatabaseGuard.reject("NOT_A_REAL_PERMIT"); }
             pool.setMinimumIdle(0); pool.setMaximumPoolSize(2);
