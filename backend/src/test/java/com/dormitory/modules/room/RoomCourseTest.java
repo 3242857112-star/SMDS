@@ -106,4 +106,19 @@ class RoomCourseTest {
         assertEquals(detail.occupiedCount(), listed.occupiedCount());
         assertEquals(detail.capacity(), listed.capacity());
     }
+
+    @Test void cannotDisableRoomWithActiveOccupancy() {
+        var mapper = mock(RoomMapper.class);
+        var locks = mock(RoomLocks.class);
+        var visitors = mock(VisitorLifecycleService.class);
+        var service = new RoomService(mapper, locks, mock(ResourceAccessService.class), visitors);
+        when(locks.lock(Set.of(4L))).thenReturn(Map.of(4L, new RoomLocks.Room(4, 1, 2, 4, 2, true, true)));
+        var now = LocalDateTime.of(2026, 1, 1, 0, 0);
+        when(mapper.detail(4)).thenReturn(new RoomMapper.Row(4, 1, 2, "A栋", "401", 4, "STANDARD", 4, 2,
+                "AVAILABLE", now, now));
+        var error = assertThrows(BusinessException.class, () -> service.changeStatus("4", "DISABLED"));
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(visitors, never()).cancelRegisteredForRoom(anyLong(), anyString());
+        verify(mapper, never()).status(anyLong(), anyString(), any());
+    }
 }
