@@ -2,6 +2,7 @@ package com.dormitory.modules.room;
 
 import java.util.Map;
 import java.util.Set;
+import com.dormitory.common.page.PageRequest;
 import com.dormitory.exception.BusinessException;
 import com.dormitory.modules.visitor.VisitorLifecycleService;
 import com.dormitory.security.scope.ResourceAccessService;
@@ -55,5 +56,15 @@ class RoomCourseTest {
         } finally {
             jdbc.execute("SHUTDOWN");
         }
+    }
+
+    @Test void listRejectsIllegalBuildingId() {
+        var mapper = mock(RoomMapper.class);
+        var service = new RoomService(mapper, mock(RoomLocks.class),
+                mock(ResourceAccessService.class), mock(VisitorLifecycleService.class));
+        var error = assertThrows(BusinessException.class,
+                () -> service.list(new PageRequest(null, null, null, null), "abc"));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(mapper, never()).list(any(), any(), any());
     }
 }
