@@ -67,4 +67,17 @@ class RoomCourseTest {
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
         verify(mapper, never()).list(any(), any(), any());
     }
+
+    @Test void cannotSetCapacityBelowOccupiedCount() {
+        var mapper = mock(RoomMapper.class);
+        var locks = mock(RoomLocks.class);
+        var service = new RoomService(mapper, locks,
+                mock(ResourceAccessService.class), mock(VisitorLifecycleService.class));
+        when(locks.lock(Set.of(4L))).thenReturn(Map.of(4L, new RoomLocks.Room(4, 1, 2, 4, 3, true, true)));
+        when(mapper.largestActiveBed(4L)).thenReturn(0);
+        var error = assertThrows(BusinessException.class,
+                () -> service.update("4", new RoomInput("401", 4, "STANDARD", 2)));
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(mapper, never()).update(any());
+    }
 }
