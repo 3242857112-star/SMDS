@@ -1,11 +1,15 @@
 package com.dormitory.modules.room;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dormitory.common.page.PageRequest;
 import com.dormitory.exception.BusinessException;
 import com.dormitory.modules.visitor.VisitorLifecycleService;
 import com.dormitory.security.scope.ResourceAccessService;
+import com.dormitory.security.scope.ScopeFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import static org.junit.jupiter.api.Assertions.*;
@@ -79,5 +83,27 @@ class RoomCourseTest {
                 () -> service.update("4", new RoomInput("401", 4, "STANDARD", 2)));
         assertEquals(HttpStatus.CONFLICT, error.getStatus());
         verify(mapper, never()).update(any());
+    }
+
+    @Test void detailAndListAgreeOnRoomState() {
+        var mapper = mock(RoomMapper.class);
+        var access = mock(ResourceAccessService.class);
+        var service = new RoomService(mapper, mock(RoomLocks.class), access,
+                mock(VisitorLifecycleService.class));
+        when(access.filter()).thenReturn(new ScopeFilter(true, null, null));
+        var now = LocalDateTime.of(2026, 1, 1, 0, 0);
+        var row = new RoomMapper.Row(4, 1, 2, "A栋", "401", 4, "STANDARD", 4, 2,
+                "MAINTENANCE", now, now);
+        when(mapper.detail(4)).thenReturn(row);
+        var page = new Page<RoomMapper.Row>(1, 10);
+        page.setRecords(List.of(row));
+        page.setTotal(1);
+        when(mapper.list(any(), any(), any())).thenReturn(page);
+
+        var detail = service.detail("4");
+        var listed = service.list(new PageRequest(null, null, null, null), null).records().get(0);
+        assertEquals(detail.status(), listed.status());
+        assertEquals(detail.occupiedCount(), listed.occupiedCount());
+        assertEquals(detail.capacity(), listed.capacity());
     }
 }
