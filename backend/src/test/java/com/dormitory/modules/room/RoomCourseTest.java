@@ -121,4 +121,16 @@ class RoomCourseTest {
         verify(visitors, never()).cancelRegisteredForRoom(anyLong(), anyString());
         verify(mapper, never()).status(anyLong(), anyString(), any());
     }
+
+    @Test void cannotUpdateRoomWhenBuildingDisabled() {
+        var mapper = mock(RoomMapper.class);
+        var locks = mock(RoomLocks.class);
+        var service = new RoomService(mapper, locks, mock(ResourceAccessService.class),
+                mock(VisitorLifecycleService.class));
+        when(locks.lock(Set.of(4L))).thenReturn(Map.of(4L, new RoomLocks.Room(4, 1, 2, 4, 0, false, true)));
+        var error = assertThrows(BusinessException.class,
+                () -> service.update("4", new RoomInput("401", 4, "STANDARD", 4)));
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(mapper, never()).update(any());
+    }
 }
