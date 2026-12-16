@@ -22,6 +22,16 @@ const total = ref(0)
 const busy = ref(false)
 const editing = ref(false)
 const form = reactive({ id: null, code: '', name: '', address: '', managerId: '' })
+const formRef = ref()
+const rules = {
+  code: [{ required: true, message: '请输入楼栋编号', trigger: 'blur' }],
+  name: [{ required: true, message: '请输入名称', trigger: 'blur' }],
+  address: [{ required: true, message: '请输入地址', trigger: 'blur' }],
+  managerId: [
+    { required: true, message: '请输入宿管 ID', trigger: 'blur' },
+    { pattern: /^[1-9][0-9]{0,18}$/, message: '宿管 ID 需为有效编号', trigger: 'blur' }
+  ]
+}
 
 async function refresh() {
   busy.value = true
@@ -48,6 +58,7 @@ function edit(row) {
 }
 
 async function submit() {
+  if (!(await formRef.value.validate().catch(() => false))) return
   const { id, code, name, address, managerId } = form
   busy.value = true
   try {
@@ -136,11 +147,11 @@ onMounted(refresh)
     </el-dialog>
     <el-pagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
     <el-dialog v-model="editing" :title="form.id ? '编辑楼栋' : '新增楼栋'">
-      <el-form label-position="top" @submit.prevent="submit">
-        <el-form-item label="楼栋编号"><el-input v-model.trim="form.code" maxlength="32"/></el-form-item>
-        <el-form-item label="名称"><el-input v-model.trim="form.name" maxlength="80"/></el-form-item>
-        <el-form-item label="地址"><el-input v-model.trim="form.address" maxlength="255"/></el-form-item>
-        <el-form-item label="宿管 ID"><el-input v-model.trim="form.managerId" inputmode="numeric" maxlength="19"/></el-form-item>
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submit">
+        <el-form-item label="楼栋编号" prop="code"><el-input v-model.trim="form.code" maxlength="32"/></el-form-item>
+        <el-form-item label="名称" prop="name"><el-input v-model.trim="form.name" maxlength="80"/></el-form-item>
+        <el-form-item label="地址" prop="address"><el-input v-model.trim="form.address" maxlength="255"/></el-form-item>
+        <el-form-item label="宿管 ID" prop="managerId"><el-input v-model.trim="form.managerId" inputmode="numeric" maxlength="19"/></el-form-item>
         <fieldset v-if="!form.id">
           <legend>初始房间（选填，最多 100 间，与楼栋一起保存）</legend>
           <div v-for="(room, i) in rooms" :key="i" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">

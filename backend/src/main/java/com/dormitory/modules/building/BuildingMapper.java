@@ -19,6 +19,7 @@ interface BuildingMapper {
     boolean hasUsableRooms(@Param("id") long id);
     boolean hasOccupiedRooms(@Param("id") long id);
     String lockManager(@Param("id") long id);
+    int countByCode(@Param("code") String code, @Param("excludeId") Long excludeId);
     int insert(BuildingWrite row);
     int update(BuildingWrite row);
     int disable(@Param("id") long id, @Param("now") LocalDateTime now);

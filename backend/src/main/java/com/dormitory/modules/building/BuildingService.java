@@ -106,6 +106,9 @@ class BuildingService {
         if (!"ACTIVE".equals(mapper.lockManager(managerId))) {
             throw new BusinessException(CONFLICT, "请选择已启用的宿管员");
         }
+        if (mapper.countByCode(request.code().trim(), id) != 0) {
+            throw new BusinessException(CONFLICT, "楼栋编号已存在");
+        }
         return new BuildingWrite(id, request, managerId, BusinessTime.now());
     }
 

@@ -38,6 +38,10 @@
   <select id="lockManager" resultType="string">
     SELECT status FROM sys_user WHERE id = #{id} AND role = 'DORM_MANAGER' FOR SHARE
   </select>
+  <select id="countByCode" resultType="int">
+    SELECT COUNT(*) FROM building WHERE code = #{code}
+    <if test="excludeId != null">AND id != #{excludeId}</if>
+  </select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO building (code, name, address, manager_id, created_at, updated_at)
     VALUES (#{code}, #{name}, #{address}, #{managerId}, #{now}, #{now})
