@@ -109,8 +109,11 @@ async function transition() {
     await inspect(id)
     ElMessage.success('报修操作成功')
     await refresh()
-  } catch {
-    // The request client reports the error.
+  } catch (error) {
+    if (error.response?.status === 409 && selected.value) {
+      await inspect(selected.value.repair.id)
+      await refresh()
+    }
   } finally {
     busy.value = false
   }
