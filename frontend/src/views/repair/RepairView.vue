@@ -30,6 +30,20 @@ function allowed(row) {
   return []
 }
 
+function formatTime(value) {
+  return value ? String(value).replace('T', ' ').slice(0, 16) : '—'
+}
+
+const statusTags = { SUBMITTED: 'info', PROCESSING: 'warning', PENDING_CONFIRM: 'warning', COMPLETED: 'success', CANCELLED: 'info' }
+
+function logLabel(log) {
+  return actions[log.action?.toLowerCase()] ?? '提交报修'
+}
+
+function transitionOf(log) {
+  return log.beforeStatus ? states[log.beforeStatus] + ' → ' + states[log.afterStatus] : states[log.afterStatus]
+}
+
 async function refresh() {
   busy.value = true
   try {
@@ -126,8 +140,14 @@ onMounted(refresh)
       <el-table-column prop="roomNo" label="房间" />
       <el-table-column prop="handlerName" label="处理人" />
       <el-table-column label="类别"><template #default="{ row }">{{ categories[row.category] }}</template></el-table-column>
-      <el-table-column label="状态"><template #default="{ row }">{{ states[row.status] }}</template></el-table-column>
-      <el-table-column prop="submittedAt" label="提交时间" min-width="160" />
+      <el-table-column label="状态">
+        <template #default="{ row }">
+          <el-tag :type="statusTags[row.status]" disable-transitions>{{ states[row.status] }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="提交时间" min-width="150">
+        <template #default="{ row }">{{ formatTime(row.submittedAt) }}</template>
+      </el-table-column>
       <el-table-column label="操作">
         <template #default="{ row }"><el-button link @click="inspect(row.id)">查看</el-button></template>
       </el-table-column>
@@ -148,15 +168,31 @@ onMounted(refresh)
     </el-dialog>
     <el-dialog v-model="dialog" :title="selected?.repair.title ?? '报修详情'">
       <template v-if="selected">
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="类别">{{ categories[selected.repair.category] }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="statusTags[selected.repair.status]" disable-transitions>
+              {{ states[selected.repair.status] }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="学生">{{ selected.repair.studentName }}</el-descriptions-item>
+          <el-descriptions-item label="房间">{{ selected.repair.buildingName }} {{ selected.repair.roomNo }}</el-descriptions-item>
+          <el-descriptions-item label="处理人">{{ selected.repair.handlerName ?? '未接单' }}</el-descriptions-item>
+          <el-descriptions-item label="版本">{{ selected.repair.version }}</el-descriptions-item>
+          <el-descriptions-item label="提交时间">{{ formatTime(selected.repair.submittedAt) }}</el-descriptions-item>
+          <el-descriptions-item label="处理时间">{{ formatTime(selected.repair.processedAt) }}</el-descriptions-item>
+          <el-descriptions-item label="完成时间">{{ formatTime(selected.repair.completedAt) }}</el-descriptions-item>
+        </el-descriptions>
+        <h2>问题描述</h2>
         <p>{{ selected.repair.description }}</p>
-        <p>{{ states[selected.repair.status] }}</p>
         <ul v-if="selected.repair.imageUrls?.length">
           <li v-for="image in selected.repair.imageUrls" :key="image">{{ image }}</li>
         </ul>
         <h2>处理记录</h2>
         <el-timeline>
-          <el-timeline-item v-for="log in selected.logs" :key="log.id" :timestamp="log.operatedAt">
-            {{ actions[log.action.toLowerCase()] ?? '提交报修' }} · {{ log.note }}
+          <el-timeline-item v-for="log in selected.logs" :key="log.id" :timestamp="formatTime(log.operatedAt)">
+            {{ logLabel(log) }} · {{ transitionOf(log) }}
+            <div>{{ log.note }}</div>
           </el-timeline-item>
         </el-timeline>
         <el-form v-if="allowed(selected.repair).length" label-position="top" @submit.prevent="transition">
