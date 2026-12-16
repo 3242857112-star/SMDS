@@ -46,15 +46,27 @@ class RoomCourseTest {
             when(mapper.detail(4)).thenReturn(new RoomMapper.Row(4, 1, 2, "A", "401", 4,
                     "STANDARD", 4, 0, "AVAILABLE", now, now));
             when(visitors.cancelRegisteredForRoom(4, "房间停用"))
-                    .thenAnswer(call -> jdbc.update("UPDATE visitor_probe SET status='CANCELLED'"));
+                    .thenAnswer(call -> {
+                        int updated = jdbc.update("UPDATE visitor_probe SET status='CANCELLED'");
+                        assertEquals(1, updated);
+                        assertEquals("CANCELLED",
+                                jdbc.queryForObject("SELECT status FROM visitor_probe", String.class));
+                        return updated;
+                    });
             when(mapper.status(eq(4L), eq("DISABLED"), any())).thenAnswer(call -> {
-                jdbc.update("UPDATE room_probe SET status='DISABLED'");
+                int updated = jdbc.update("UPDATE room_probe SET status='DISABLED'");
+                assertEquals(1, updated);
+                assertEquals("DISABLED",
+                        jdbc.queryForObject("SELECT status FROM room_probe", String.class));
                 return 0;
             });
             var tx = new org.springframework.transaction.support.TransactionTemplate(
                     new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
             assertThrows(BusinessException.class, () ->
                     tx.executeWithoutResult(status -> service.changeStatus("4", "DISABLED")));
+            var writes = inOrder(visitors, mapper);
+            writes.verify(visitors).cancelRegisteredForRoom(4, "房间停用");
+            writes.verify(mapper).status(eq(4L), eq("DISABLED"), any());
             assertEquals("AVAILABLE", jdbc.queryForObject("SELECT status FROM room_probe", String.class));
             assertEquals("REGISTERED", jdbc.queryForObject("SELECT status FROM visitor_probe", String.class));
         } finally {
