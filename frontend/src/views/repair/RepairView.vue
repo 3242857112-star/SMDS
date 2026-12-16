@@ -56,12 +56,23 @@ async function inspect(id) {
   }
 }
 
+function validateDraft() {
+  const title = draft.title.trim()
+  const description = draft.description.trim()
+  const images = draft.images.split('\n').map(x => x.trim()).filter(Boolean)
+  if (!title) { ElMessage.warning('请填写报修标题'); return null }
+  if (!description) { ElMessage.warning('请填写问题描述'); return null }
+  if (images.length > 5) { ElMessage.warning('图片引用最多填写 5 条'); return null }
+  return { category: draft.category, title, description, imageUrls: images.length ? images : null }
+}
+
 async function create() {
   if (busy.value) return
+  const body = validateDraft()
+  if (!body) return
   busy.value = true
   try {
-    const { category, title, description, images } = draft
-    await submit({ category, title, description, imageUrls: images ? images.split('\n').map(x => x.trim()).filter(Boolean) : null })
+    await submit(body)
     creating.value = false
     Object.assign(draft, { category: 'OTHER', title: '', description: '', images: '' })
     page.value = 1
