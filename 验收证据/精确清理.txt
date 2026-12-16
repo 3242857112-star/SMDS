@@ -1,0 +1,73 @@
+CLEANUP_PRECHECK_LOCKED_ZERO_SESSIONS
+BEFORE visitor_log 2
+BEFORE repair_log 8
+BEFORE accommodation_log 8
+BEFORE visitor 4
+BEFORE repair 2
+BEFORE accommodation 6
+BEFORE room 4
+BEFORE building 3
+BEFORE sys_user 6
+DELETE visitor_log:1 1
+DELETE visitor_log:2 1
+DELETE repair_log:1 1
+DELETE repair_log:2 1
+DELETE repair_log:3 1
+DELETE repair_log:4 1
+DELETE repair_log:5 1
+DELETE repair_log:6 1
+DELETE repair_log:7 1
+DELETE repair_log:8 1
+DELETE accommodation_log:1 1
+DELETE accommodation_log:2 1
+DELETE accommodation_log:3 1
+DELETE accommodation_log:4 1
+DELETE accommodation_log:5 1
+DELETE accommodation_log:6 1
+DELETE accommodation_log:7 1
+DELETE accommodation_log:8 1
+DELETE visitor:1 1
+DELETE visitor:2 1
+DELETE visitor:3 1
+DELETE visitor:4 1
+DELETE repair:1 1
+DELETE repair:2 1
+DELETE accommodation:1 1
+DELETE accommodation:2 1
+DELETE accommodation:3 1
+DELETE accommodation:4 1
+DELETE accommodation:5 1
+DELETE accommodation:6 1
+DELETE room:1 1
+DELETE room:2 1
+DELETE room:3 1
+DELETE room:4 1
+DELETE building:1 1
+DELETE building:2 1
+DELETE building:3 1
+DELETE sys_user:61001 1
+DELETE sys_user:61002 1
+DELETE sys_user:61003 1
+DELETE sys_user:61004 1
+DELETE sys_user:61005 1
+DELETE sys_user:61006 1
+AFTER visitor_log 0
+AFTER repair_log 0
+AFTER accommodation_log 0
+AFTER visitor 0
+AFTER repair 0
+AFTER accommodation 0
+AFTER room 0
+AFTER building 0
+AFTER sys_user 0
+CLEANUP_COMMITTED
+VERIFIED_TABLE_ZERO visitor_log
+VERIFIED_TABLE_ZERO repair_log
+VERIFIED_TABLE_ZERO accommodation_log
+VERIFIED_TABLE_ZERO visitor
+VERIFIED_TABLE_ZERO repair
+VERIFIED_TABLE_ZERO accommodation
+VERIFIED_TABLE_ZERO room
+VERIFIED_TABLE_ZERO building
+VERIFIED_TABLE_ZERO sys_user
+VERIFIED_ZERO_ACCOUNT_LOCKED
