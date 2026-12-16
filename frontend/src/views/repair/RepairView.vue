@@ -1,5 +1,5 @@
 <script setup>
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
 import { currentUser } from '../../api/auth'
 import { act, detail, list, submit } from '../../api/repair'
@@ -104,7 +104,11 @@ async function transition() {
   busy.value = true
   try {
     const { id, version } = selected.value.repair
-    if (!window.confirm('确认' + actions[next.value] + '？')) return
+    try {
+      await ElMessageBox.confirm('确认' + actions[next.value] + '？', '报修操作', { type: 'warning' })
+    } catch {
+      return
+    }
     await act(id, next.value, { version, note: note.value })
     await inspect(id)
     ElMessage.success('报修操作成功')
