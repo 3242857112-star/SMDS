@@ -113,9 +113,9 @@ class RepairService {
             case CANCEL -> owner || user.role() != Role.STUDENT;
         };
         if (!allowed) throw forbidden();
-        if (row.status() != action.from || row.version() != input.version() || row.version() == 4294967295L) {
-            throw conflict("报修状态或版本已变化");
-        }
+        if (row.status() != action.from) throw conflict("报修状态已变化，请刷新后重试");
+        if (row.version() == 4294967295L) throw conflict("报修记录版本已到上限，请重新提交报修");
+        if (row.version() != input.version()) throw conflict("报修记录已被其他人更新，请刷新后重试");
         var now = BusinessTime.now();
         if (now.isBefore(row.submittedAt()) || row.processedAt() != null && now.isBefore(row.processedAt())) {
             throw conflict("当前时间早于报修记录时间");
