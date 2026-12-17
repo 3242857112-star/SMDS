@@ -1,5 +1,6 @@
 package com.dormitory.modules.accommodation;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -52,6 +53,10 @@ class AccommodationIntegration {
                 if (visitors.hasInsideForStudentInRoom(studentId, roomId)) {
                     throw new BusinessException(HttpStatus.CONFLICT, "请先办理访客离场");
                 }
+            }
+
+            public void cancelPendingVisitors(long accommodationId, long studentId, long roomId, LocalDateTime checkInAt, String reason) {
+                visitors.cancelRegisteredForStay(accommodationId, studentId, roomId, checkInAt, reason);
             }
 
             public void changeOccupiedCount(long roomId, int delta) { rooms.changeOccupiedCount(roomId, delta); }

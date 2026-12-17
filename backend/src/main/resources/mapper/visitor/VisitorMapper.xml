@@ -93,6 +93,21 @@
     <if test="studentId != null">AND student_id=#{studentId}</if>
     ORDER BY id LIMIT 1 FOR UPDATE
   </select>
+  <select id="lockRegisteredForStay" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
+    SELECT <include refid="keyColumns"/> FROM visitor
+    WHERE student_id=#{studentId} AND room_id=#{roomId} AND status='REGISTERED'
+      AND created_at &gt;= #{checkInAt}
+    ORDER BY id FOR UPDATE
+  </select>
+  <select id="hasAmbiguousStayBoundary" resultType="boolean">
+    SELECT EXISTS (
+      SELECT 1 FROM visitor v
+      JOIN accommodation a ON a.student_id=v.student_id AND a.room_id=v.room_id
+      WHERE v.student_id=#{studentId} AND v.room_id=#{roomId} AND v.status='REGISTERED'
+        AND v.created_at=#{checkInAt} AND a.check_out_at=#{checkInAt}
+        AND a.id &lt;&gt; #{accommodationId}
+    )
+  </select>
   <select id="lockRoomLifecycleRows" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
     SELECT <include refid="keyColumns"/> FROM visitor
     WHERE room_id=#{roomId} AND status IN ('REGISTERED','INSIDE') ORDER BY id FOR UPDATE

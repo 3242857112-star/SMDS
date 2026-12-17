@@ -61,5 +61,10 @@ public interface VisitorMapper {
     int appendLog(@Param("id") long id, @Param("operator") long operator, @Param("action") String action,
                   @Param("now") LocalDateTime now, @Param("remark") String remark);
     Long lockInside(@Param("roomId") long roomId, @Param("studentId") Long studentId);
+    List<Key> lockRegisteredForStay(@Param("studentId") long studentId, @Param("roomId") long roomId,
+                                    @Param("checkInAt") LocalDateTime checkInAt);
+    boolean hasAmbiguousStayBoundary(@Param("accommodationId") long accommodationId,
+                                     @Param("studentId") long studentId, @Param("roomId") long roomId,
+                                     @Param("checkInAt") LocalDateTime checkInAt);
     List<Key> lockRoomLifecycleRows(@Param("roomId") long roomId);
 }

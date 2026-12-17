@@ -1,5 +1,7 @@
 package com.dormitory.modules.visitor;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import com.dormitory.exception.BusinessException;
 import com.dormitory.modules.visitor.VisitorPorts.Scope;
 import org.springframework.http.HttpStatus;
@@ -39,10 +41,24 @@ public class VisitorLifecycleService {
         if (rows.stream().anyMatch(row -> row.status() == VisitorMapper.Status.INSIDE)) {
             throw new BusinessException(HttpStatus.CONFLICT,"房间仍有访客在内");
         }
+        return cancelRows(rows, operator, reason.trim());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public int cancelRegisteredForStay(long accommodationId, long studentId, long roomId, LocalDateTime checkInAt, String reason) {
+        long operator = requireManagedRoom(roomId);
+        var rows = mapper.lockRegisteredForStay(studentId, roomId, checkInAt);
+        if (!rows.isEmpty() && mapper.hasAmbiguousStayBoundary(accommodationId, studentId, roomId, checkInAt)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "待访预约与住宿时间边界重叠");
+        }
+        return cancelRows(rows, operator, reason);
+    }
+
+    private int cancelRows(List<VisitorMapper.Key> rows, long operator, String reason) {
         var now = ports.now();
         for (var row : rows) {
             if (row.version() == 4294967295L || mapper.transition(row,VisitorMapper.Status.CANCELLED,
-                    now,operator,reason.trim()) != 1) {
+                    now,operator,reason) != 1) {
                 throw new BusinessException(HttpStatus.CONFLICT,"访问单状态或版本已变化");
             }
         }
