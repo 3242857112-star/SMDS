@@ -1,4 +1,5 @@
 <script setup>
+import { OfficeBuilding, House, Grid, User, Tools, Tickets, Menu, Close } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { csrfHeaders, currentUser, logout } from '../api/auth'
@@ -6,6 +7,8 @@ import { csrfHeaders, currentUser, logout } from '../api/auth'
 const router = useRouter()
 const canManage = computed(() => ['ADMIN', 'DORM_MANAGER'].includes(currentUser.value?.role))
 const leaving = ref(false)
+const mobileNav = ref(false)
+watch(() => router.currentRoute.value.path, () => { mobileNav.value = false })
 watch(currentUser, user => {
   if (!user && router.currentRoute.value.meta.requiresAuth) void router.replace("/login")
 })
@@ -26,26 +29,37 @@ async function leave() {
 </script>
 
 <template>
-  <div class="shell">
-    <aside class="sidebar">
+  <div class="shell" @keydown.esc="mobileNav = false">
+    <button v-if="mobileNav" class="mobile-scrim" type="button" aria-label="关闭导航" @click="mobileNav = false"></button>
+    <aside id="smds-sidebar" class="sidebar" :class="{ 'sidebar-open': mobileNav }">
+      <el-button class="mobile-close" :icon="Close" aria-label="关闭导航" @click="mobileNav = false" />
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <div><strong>SMDS</strong><span class="brand-caption">高校宿舍综合管理系统</span></div>
+        <span class="brand-mark" aria-hidden="true"><el-icon><OfficeBuilding /></el-icon></span>
+        <strong>SMDS</strong>
       </div>
       <nav class="side-nav" aria-label="主导航">
-        <router-link class="nav" to="/"><span class="nav-mark" aria-hidden="true"></span>系统首页</router-link>
+        <router-link class="nav" to="/"><el-icon aria-hidden="true"><House /></el-icon>系统首页</router-link>
         <template v-if="currentUser">
-          <router-link class="nav" to="/buildings"><span class="nav-mark" aria-hidden="true"></span>楼栋管理</router-link>
-          <router-link class="nav" to="/rooms"><span class="nav-mark" aria-hidden="true"></span>房间管理</router-link>
-          <router-link class="nav" to="/repairs"><span class="nav-mark" aria-hidden="true"></span>报修管理</router-link>
-          <router-link class="nav" to="/accommodations"><span class="nav-mark" aria-hidden="true"></span>住宿管理</router-link>
-          <router-link class="nav" to="/visitors"><span class="nav-mark" aria-hidden="true"></span>访客管理</router-link>
+          <span class="nav-group">宿舍资源</span>
+          <router-link class="nav" to="/buildings"><el-icon aria-hidden="true"><OfficeBuilding /></el-icon>楼栋管理</router-link>
+          <router-link class="nav" to="/rooms"><el-icon aria-hidden="true"><Grid /></el-icon>房间管理</router-link>
+          <router-link class="nav" to="/accommodations"><el-icon aria-hidden="true"><User /></el-icon>住宿管理</router-link>
+          <span class="nav-group">日常服务</span>
+          <router-link class="nav" to="/repairs"><el-icon aria-hidden="true"><Tools /></el-icon>报修管理</router-link>
+          <router-link class="nav" to="/visitors"><el-icon aria-hidden="true"><Tickets /></el-icon>访客管理</router-link>
         </template>
       </nav>
+      <div v-if="currentUser" class="sidebar-user">
+        <span class="sidebar-avatar" aria-hidden="true"><el-icon><User /></el-icon></span>
+        <div><strong>{{ currentUser.name || roles[currentUser.role] }}</strong><span>{{ roles[currentUser.role] }}</span></div>
+      </div>
     </aside>
     <div class="workspace">
       <header class="topbar">
-        <span>宿舍管理工作台</span>
+        <div class="topbar-brand">
+          <el-button class="mobile-toggle" :icon="Menu" aria-label="打开导航" :aria-expanded="mobileNav" aria-controls="smds-sidebar" @click="mobileNav = !mobileNav" />
+          <span>宿舍管理工作台</span>
+        </div>
         <span v-if="currentUser" class="user">
           <span class="user-role">{{ roles[currentUser.role] }}</span>
           <el-button link :loading="leaving" @click="leave">退出登录</el-button>
@@ -54,10 +68,6 @@ async function leave() {
       </header>
       <main class="content">
         <router-view v-slot="{ Component, route }">
-          <el-breadcrumb>
-            <el-breadcrumb-item>工作台</el-breadcrumb-item>
-            <el-breadcrumb-item>{{ route.meta.title }}</el-breadcrumb-item>
-          </el-breadcrumb>
           <component v-if="route.path === '/visitors'" :is="Component"
                      :enabled="Boolean(currentUser)" :may-manage="canManage" :csrf-headers="csrfHeaders" />
           <component v-else-if="route.path === '/accommodations'" :is="Component" :can-manage="canManage" />

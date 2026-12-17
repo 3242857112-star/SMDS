@@ -1,4 +1,7 @@
 <script setup>
+import FilterEmpty from '../../components/FilterEmpty.vue'
+import { Plus, View, EditPen, Delete, CircleClose } from '@element-plus/icons-vue'
+import ModulePagination from '../../components/ModulePagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { readOne, removeOne } from '../../api/building'
 const showDetail = ref(false)
@@ -105,13 +108,17 @@ onMounted(refresh)
 
 <template>
   <section class="module-page">
-    <h1>楼栋管理</h1>
+    <div class="module-title">
+      <h1>楼栋管理</h1>
+      <el-button v-if="currentUser?.role === 'ADMIN'" type="primary" @click="edit()" :icon="Plus">新增楼栋</el-button>
+    </div>
     <el-form inline @submit.prevent="search">
       <el-form-item label="楼栋编号"><el-input v-model.trim="code" maxlength="32" clearable /></el-form-item>
       <el-button native-type="submit">查询</el-button>
     </el-form>
-    <el-button v-if="currentUser?.role === 'ADMIN'" type="primary" @click="edit()">新增楼栋</el-button>
+
     <el-table empty-text="暂无匹配记录" v-loading="busy" :data="rows">
+      <template #empty><FilterEmpty /></template>
       <el-table-column prop="code" label="楼栋编号" />
       <el-table-column prop="name" label="名称" />
       <el-table-column prop="address" label="地址" />
@@ -119,18 +126,18 @@ onMounted(refresh)
       <el-table-column prop="status" label="状态">
         <template #default="{ row }"><span class="state-tag" :data-state="row.status">{{ row.status }}</span></template>
       </el-table-column>
-      <el-table-column label="查看" width="75">
-        <template #default="{ row }"><el-button link type="primary" @click="inspectRow(row)">详情</el-button></template>
-      </el-table-column>
-      <el-table-column v-if="currentUser?.role === 'ADMIN'" label="操作" min-width="210">
+      <el-table-column label="操作" :width="currentUser?.role === 'ADMIN' ? 336 : 100" align="center">
         <template #default="{ row }">
-          <template v-if="row.status === 'ACTIVE'">
-            <el-button link @click="edit(row)">编辑</el-button>
-            <el-button v-if="row.status !== 'DISABLED'" link type="danger" @click="removeRow(row)">逻辑删除</el-button>
-            <el-popconfirm title="确认停用此楼栋？" @confirm="retire(row.id)">
-              <template #reference><el-button link type="danger">停用</el-button></template>
-            </el-popconfirm>
-          </template>
+          <div class="table-actions">
+            <el-button :icon="View" @click="inspectRow(row)">详情</el-button>
+            <template v-if="currentUser?.role === 'ADMIN' && row.status === 'ACTIVE'">
+              <el-button :icon="EditPen" @click="edit(row)">编辑</el-button>
+              <el-button v-if="row.status !== 'DISABLED'" :icon="Delete" class="action-caution" @click="removeRow(row)">逻辑删除</el-button>
+              <el-popconfirm title="确认停用此楼栋？" @confirm="retire(row.id)">
+                <template #reference><el-button :icon="CircleClose" class="action-caution">停用</el-button></template>
+              </el-popconfirm>
+            </template>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -147,7 +154,7 @@ onMounted(refresh)
         <el-descriptions-item label="更新时间">{{ info.updatedAt ?? '—' }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
-    <el-pagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
+    <ModulePagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
     <el-dialog v-model="editing" :title="form.id ? '编辑楼栋' : '新增楼栋'">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submit">
         <el-form-item label="楼栋编号" prop="code"><el-input v-model.trim="form.code" maxlength="32"/></el-form-item>

@@ -1,4 +1,7 @@
 <script setup>
+import FilterEmpty from '../../components/FilterEmpty.vue'
+import { Plus, Tickets, View, Switch, CircleClose } from '@element-plus/icons-vue'
+import ModulePagination from '../../components/ModulePagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { readOne } from '../../api/accommodation'
 const showDetail = ref(false)
@@ -108,38 +111,51 @@ onMounted(refresh)
 
 <template>
   <section class="module-page">
-    <h1>住宿管理</h1>
+    <div class="module-title">
+      <h1>住宿管理</h1>
+      <el-button v-if="canManage" type="primary" @click="openDialog('in')" :icon="Plus">办理入住</el-button>
+    </div>
     <el-form inline @submit.prevent="search">
       <el-form-item label="学生 ID"><el-input v-model.trim="filters.studentId" inputmode="numeric" maxlength="19" clearable /></el-form-item>
       <el-form-item label="楼栋 ID"><el-input v-model.trim="filters.buildingId" inputmode="numeric" maxlength="19" clearable /></el-form-item>
       <el-form-item label="住宿状态">
-        <el-select v-model="filters.status" clearable placeholder="全部状态" style="width: 140px">
+        <el-select v-model="filters.status" clearable placeholder="全部状态">
           <el-option v-for="(label, value) in statuses" :key="value" :label="label" :value="value" />
         </el-select>
       </el-form-item>
       <el-button native-type="submit">查询</el-button>
     </el-form>
-    <el-button v-if="canManage" type="primary" @click="openDialog('in')">办理入住</el-button>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
     <el-table empty-text="暂无匹配记录" v-loading="loading" :data="rows" row-key="id">
-      <el-table-column prop="studentName" label="学生" />
-      <el-table-column prop="studentNumber" label="学号" />
-      <el-table-column prop="buildingName" label="楼栋" />
-      <el-table-column prop="roomNo" label="房间" />
-      <el-table-column prop="bedNo" label="床号" />
+      <template #empty><FilterEmpty /></template>
+      <el-table-column label="学生 / 学号" min-width="185">
+        <template #default="{ row }">
+          <strong class="record-primary" :title="row.studentName">{{ row.studentName ?? '—' }}</strong>
+          <span class="record-secondary" :title="row.studentNumber">{{ row.studentNumber ?? '—' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="楼栋 / 房号" min-width="185">
+        <template #default="{ row }">
+          <strong class="record-primary" :title="row.buildingName">{{ row.buildingName ?? '—' }}</strong>
+          <span class="record-secondary" :title="row.roomNo">{{ row.roomNo ?? '—' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="bedNo" label="床号" width="68" align="center" />
       <el-table-column label="状态">
         <template #default="{ row }"><span class="state-tag" :data-state="row.status">{{ statuses[row.status] }}</span></template>
       </el-table-column>
-      <el-table-column prop="checkInAt" label="入住时间" min-width="170" />
-      <el-table-column prop="checkOutAt" label="迁出时间" min-width="170" />
-      <el-table-column label="操作" min-width="240">
+      <el-table-column prop="checkInAt" label="入住时间" min-width="185" show-overflow-tooltip />
+      <el-table-column prop="checkOutAt" label="迁出时间" min-width="185" show-overflow-tooltip />
+      <el-table-column label="操作" width="340" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" @click="showLogs(row)">日志</el-button>
-          <el-button link @click="inspectRow(row)">详情</el-button>
+          <div class="table-actions">
+          <el-button :icon="Tickets" @click="showLogs(row)">日志</el-button>
+          <el-button :icon="View" @click="inspectRow(row)">详情</el-button>
           <template v-if="canManage && row.status === 'ACTIVE'">
-            <el-button link type="primary" @click="openDialog('transfer', row)">调宿或换床</el-button>
-            <el-button link type="danger" @click="openDialog('out', row)">退宿</el-button>
+            <el-button :icon="Switch" @click="openDialog('transfer', row)">调宿或换床</el-button>
+            <el-button :icon="CircleClose" class="action-caution" @click="openDialog('out', row)">退宿</el-button>
           </template>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -158,8 +174,7 @@ onMounted(refresh)
         <el-descriptions-item label="经办人ID">{{ info.operatorId ?? '—' }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
-    <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total"
-                   layout="total, prev, pager, next" @current-change="refresh" />
+    <ModulePagination v-model:current-page="page" :page-size="pageSize" :total="total" @current-change="refresh" />
 
     <el-dialog v-model="dialog" :title="titles[mode]" :close-on-click-modal="!saving">
       <el-form label-position="top" @submit.prevent="submit">
@@ -195,3 +210,28 @@ onMounted(refresh)
     </el-dialog>
   </section>
 </template>
+
+
+<style scoped>
+.module-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.record-primary, .record-secondary {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.record-primary { color: var(--ink); font-weight: 600; }
+.record-secondary {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+</style>

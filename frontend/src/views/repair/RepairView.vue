@@ -1,4 +1,7 @@
 <script setup>
+import FilterEmpty from '../../components/FilterEmpty.vue'
+import { Plus, View } from '@element-plus/icons-vue'
+import ModulePagination from '../../components/ModulePagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
 import { currentUser } from '../../api/auth'
@@ -131,17 +134,21 @@ onMounted(refresh)
 
 <template>
   <section class="module-page">
-    <h1>报修管理</h1>
+    <div class="module-title">
+      <h1>报修管理</h1>
+      <el-button v-if="currentUser?.role === 'STUDENT'" type="primary" @click="creating = true" :icon="Plus">提交报修</el-button>
+    </div>
     <el-form inline @submit.prevent="search">
       <el-form-item label="状态">
-        <el-select v-model="filter" placeholder="全部状态" clearable style="width: 140px">
+        <el-select v-model="filter" placeholder="全部状态" clearable>
           <el-option v-for="(label, value) in states" :key="value" :label="label" :value="value" />
         </el-select>
       </el-form-item>
       <el-button native-type="submit">查询</el-button>
-      <el-button v-if="currentUser?.role === 'STUDENT'" type="primary" @click="creating = true">提交报修</el-button>
+
     </el-form>
     <el-table v-loading="busy" :data="rows">
+      <template #empty><FilterEmpty /></template>
       <el-table-column prop="title" label="标题" />
       <el-table-column prop="studentName" label="学生" />
       <el-table-column prop="buildingName" label="楼栋" />
@@ -156,11 +163,11 @@ onMounted(refresh)
       <el-table-column label="提交时间" min-width="150">
         <template #default="{ row }">{{ formatTime(row.submittedAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作">
-        <template #default="{ row }"><el-button link @click="inspect(row.id)">查看</el-button></template>
+      <el-table-column label="操作" width="96" align="center">
+        <template #default="{ row }"><div class="table-actions"><el-button :icon="View" @click="inspect(row.id)">详情</el-button></div></template>
       </el-table-column>
     </el-table>
-    <el-pagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
+    <ModulePagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
     <el-dialog v-model="creating" title="提交报修">
       <el-form label-position="top" @submit.prevent="create">
         <el-form-item label="类别">

@@ -1,1 +1,1 @@
-<template><div class="login"><section class="page"><span class="brand-mark" aria-hidden="true">S</span><h1>404</h1><p>页面不存在</p><router-link to="/">返回首页</router-link></section></div></template>
+<template><div class="login"><section class="page"><span class="brand-mark" aria-hidden="true">S</span><h1>404 · 页面不存在</h1><router-link to="/">返回首页</router-link></section></div></template>
