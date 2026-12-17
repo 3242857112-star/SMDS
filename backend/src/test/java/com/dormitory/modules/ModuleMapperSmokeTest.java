@@ -44,13 +44,13 @@ class ModuleMapperSmokeTest {
         db.execute("CREATE TABLE visitor(id BIGINT PRIMARY KEY, visitor_name VARCHAR, phone VARCHAR, student_id BIGINT, "
                 + "room_id BIGINT, purpose VARCHAR, expected_at TIMESTAMP(3), entered_at TIMESTAMP(3), "
                 + "left_at TIMESTAMP(3), status VARCHAR, registered_by BIGINT, version INT, created_at TIMESTAMP(3), "
-                + "updated_at TIMESTAMP(3), cancelled_at TIMESTAMP(3), cancelled_by BIGINT, cancel_reason VARCHAR)");
+                + "updated_at TIMESTAMP(3), cancelled_at TIMESTAMP(3), cancelled_by BIGINT, cancel_reason VARCHAR, accommodation_id BIGINT)");
         db.execute("CREATE TABLE repair_log(id BIGINT AUTO_INCREMENT PRIMARY KEY, repair_id BIGINT REFERENCES repair(id), "
                 + "operator_id BIGINT, action VARCHAR, note VARCHAR NOT NULL, before_status VARCHAR, after_status VARCHAR, "
                 + "operated_at TIMESTAMP(3), created_at TIMESTAMP(3))");
         db.update("INSERT INTO sys_user VALUES (101, '学生甲','T101'), (102, '学生乙','T102'), (11,'宿管甲','M11'), (22,'宿管乙','M22')");
-        db.update("INSERT INTO visitor VALUES (1,'访客甲',NULL,101,10,'访问',?,NULL,NULL,'REGISTERED',101,0,?,?,NULL,NULL,NULL),"
-                + "(2,'访客乙',NULL,102,20,'访问',?,NULL,NULL,'REGISTERED',102,0,?,?,NULL,NULL,NULL)",
+        db.update("INSERT INTO visitor VALUES (1,'访客甲',NULL,101,10,'访问',?,NULL,NULL,'REGISTERED',101,0,?,?,NULL,NULL,NULL,NULL),"
+                + "(2,'访客乙',NULL,102,20,'访问',?,NULL,NULL,'REGISTERED',102,0,?,?,NULL,NULL,NULL,NULL)",
                 AT, AT, AT, AT, AT, AT);
         db.update("INSERT INTO building VALUES(1,'A','甲','北',11,'ACTIVE',?,?),(2,'B','乙','南',22,'ACTIVE',?,?)",
                 AT, AT, AT, AT);

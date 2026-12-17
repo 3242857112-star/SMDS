@@ -1,6 +1,5 @@
 package com.dormitory.modules.accommodation;
 
-import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -55,8 +54,8 @@ class AccommodationIntegration {
                 }
             }
 
-            public void cancelPendingVisitors(long accommodationId, long studentId, long roomId, LocalDateTime checkInAt, String reason) {
-                visitors.cancelRegisteredForStay(accommodationId, studentId, roomId, checkInAt, reason);
+            public void cancelPendingVisitors(long accommodationId, long roomId, String reason) {
+                visitors.cancelRegisteredForStay(accommodationId, roomId, reason);
             }
 
             public void changeOccupiedCount(long roomId, int delta) { rooms.changeOccupiedCount(roomId, delta); }

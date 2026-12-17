@@ -44,6 +44,10 @@
   <select id="activeRoom" resultType="long">
     SELECT room_id FROM accommodation WHERE active_student_id = #{student}
   </select>
+  <select id="roomForActiveStay" resultType="long">
+    SELECT room_id FROM accommodation WHERE id=#{id} AND student_id=#{student} AND status='ACTIVE'
+    <if test="lock">FOR UPDATE</if>
+  </select>
   <select id="lockActiveRoom" resultType="long">
     SELECT room_id FROM accommodation WHERE active_student_id = #{student} FOR UPDATE
   </select>

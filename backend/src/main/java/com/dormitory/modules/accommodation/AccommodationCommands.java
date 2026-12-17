@@ -47,7 +47,7 @@ final class AccommodationCommands {
             dependencies.requireNoInsideVisitors(source.studentId(), source.roomId());
             var closed = source.checkOut(now(), actor.id());
             close(closed);
-            dependencies.cancelPendingVisitors(source.id(), source.studentId(), source.roomId(), source.checkInAt(), "关联住宿已退宿");
+            dependencies.cancelPendingVisitors(source.id(), source.roomId(), "关联住宿已退宿");
             dependencies.changeOccupiedCount(source.roomId(), -1);
             repository.append(AccommodationLog.checkOut(closed, reason));
             return closed;
@@ -70,7 +70,7 @@ final class AccommodationCommands {
             var at = now();
             var previous = source.transferOut(at, actor.id());
             close(previous);
-            dependencies.cancelPendingVisitors(source.id(), source.studentId(), source.roomId(), source.checkInAt(), "原住宿已变更");
+            dependencies.cancelPendingVisitors(source.id(), source.roomId(), "原住宿已变更");
             var replacement = repository.insert(
                     Accommodation.checkIn(source.studentId(), room, bed, at, actor.id()));
             if (movingRoom) {

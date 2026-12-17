@@ -71,7 +71,7 @@ class AccommodationCommandsTest {
         var ordered = inOrder(dependencies, repository);
         ordered.verify(dependencies).requireNoInsideVisitors(2, 3);
         ordered.verify(repository).close(any());
-        ordered.verify(dependencies).cancelPendingVisitors(11, 2, 3, LocalDateTime.of(2026, 1, 1, 0, 0), "原住宿已变更");
+        ordered.verify(dependencies).cancelPendingVisitors(11, 3, "原住宿已变更");
         ordered.verify(repository).insert(any());
         ordered.verify(dependencies).changeOccupiedCount(3, -1);
         ordered.verify(dependencies).changeOccupiedCount(4, 1);
@@ -84,7 +84,7 @@ class AccommodationCommandsTest {
                 3L, new AccommodationDependencies.Room(7, 2, 1, true),
                 4L, new AccommodationDependencies.Room(7, 2, 0, true)));
         org.mockito.Mockito.doThrow(new BusinessException(org.springframework.http.HttpStatus.CONFLICT, "取消冲突"))
-                .when(dependencies).cancelPendingVisitors(11, 2, 3, LocalDateTime.of(2026, 1, 1, 0, 0), "原住宿已变更");
+                .when(dependencies).cancelPendingVisitors(11, 3, "原住宿已变更");
 
         assertEquals(409, assertThrows(BusinessException.class,
                 () -> commands.transfer(manager, 11, 4, 1, "调宿")).getStatus().value());

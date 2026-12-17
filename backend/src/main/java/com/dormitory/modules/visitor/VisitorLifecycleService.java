@@ -45,13 +45,9 @@ public class VisitorLifecycleService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
-    public int cancelRegisteredForStay(long accommodationId, long studentId, long roomId, LocalDateTime checkInAt, String reason) {
+    public int cancelRegisteredForStay(long accommodationId, long roomId, String reason) {
         long operator = requireManagedRoom(roomId);
-        var rows = mapper.lockRegisteredForStay(studentId, roomId, checkInAt);
-        if (!rows.isEmpty() && mapper.hasAmbiguousStayBoundary(accommodationId, studentId, roomId, checkInAt)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "待访预约与住宿时间边界重叠");
-        }
-        return cancelRows(rows, operator, reason);
+        return cancelRows(mapper.lockRegisteredForStay(accommodationId), operator, reason);
     }
 
     private int cancelRows(List<VisitorMapper.Key> rows, long operator, String reason) {

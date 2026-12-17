@@ -39,7 +39,8 @@ class VisitorServiceTest {
         when(ports.formatTime(any())).thenAnswer(call -> TIME.format(call.getArgument(0)));
         when(ports.now()).thenReturn(NOW);
         when(ports.lockStudent(101)).thenReturn(true);
-        when(ports.locateActiveRoom(101)).thenReturn(201L);
+        when(ports.locateStay(301,101)).thenReturn(201L);
+        when(ports.matchesLockedStay(301,101,201)).thenReturn(true);
         when(ports.lockRoom(201)).thenReturn(new Room(201,11,true,true));
         when(ports.requireLockedRoom(201)).thenReturn(new Room(201,11,true,true));
         when(ports.lockAndCheckActiveAccommodation(101,201)).thenReturn(true);
@@ -51,7 +52,7 @@ class VisitorServiceTest {
         when(mapper.lockDuplicate(any())).thenReturn(null);
         when(mapper.insert(any())).thenAnswer(call -> {
             Draft draft = call.getArgument(0);
-            assertEquals(new Duplicate(101,201,"来访者",null,NOW),draft.visit);
+            assertEquals(new Duplicate(301,101,201,"来访者",null,NOW),draft.visit);
             assertEquals(11,draft.registeredBy);
             draft.setId(1L);
             return 1;
@@ -62,10 +63,19 @@ class VisitorServiceTest {
         var order = inOrder(ports,mapper);
         order.verify(ports).lockStudent(101);
         order.verify(ports).lockRoom(201);
-        order.verify(ports).lockAndCheckActiveAccommodation(101,201);
-        order.verify(mapper).lockDuplicate(new Duplicate(101,201,"来访者",null,NOW));
-        order.verify(mapper).insert(any());
+        order.verify(ports).matchesLockedStay(301,101,201);
+        order.verify(mapper).lockDuplicate(new Duplicate(301,101,201,"来访者",null,NOW));
+        order.verify(mapper).insert(argThat(draft -> draft.visit.accommodationId() == 301));
         verify(mapper,never()).appendLog(anyLong(),anyLong(),anyString(),any(),any());
+    }
+
+    @Test void rejectsMissingOrInactiveAssociationAndRechecksItUnderLock() {
+        when(ports.locateStay(301,101)).thenReturn(null);
+        assertEquals(409, assertThrows(BusinessException.class, () -> service.register(create())).getStatus().value());
+        when(ports.locateStay(301,101)).thenReturn(201L);
+        when(ports.matchesLockedStay(301,101,201)).thenReturn(false);
+        assertEquals(409, assertThrows(BusinessException.class, () -> service.register(create())).getStatus().value());
+        verify(mapper,never()).insert(any());
     }
 
     @Test void duplicateAndOutOfScopeRequestsNeverWrite() {
@@ -219,12 +229,12 @@ class VisitorServiceTest {
     @Test void httpContractEnforcesStrictBodiesAndCreationStatus() throws Exception {
         var api = mock(VisitorService.class);
         var vo = new VisitorVO("1","来访者",null,"101","学生","201","201","301","楼栋",
-                "探访",TIME.format(NOW),null,null,"REGISTERED","11","宿管",0,null,null,null,null,null,null);
+                "探访",TIME.format(NOW),null,null,"REGISTERED","11","宿管",0,null,null,null,null,null,null,"301");
         when(api.register(any())).thenReturn(vo);
         when(api.enter(eq(1L),any())).thenReturn(vo);
         var mvc = MockMvcBuilders.standaloneSetup(new VisitorController(api,ports))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
-        String create = "{\"visitorName\":\"来访者\",\"studentId\":\"101\",\"purpose\":\"探访\",\"expectedAt\":\"2026-12-10 09:30:00.123\"}";
+        String create = "{\"visitorName\":\"来访者\",\"studentId\":\"101\",\"accommodationId\":\"301\",\"purpose\":\"探访\",\"expectedAt\":\"2026-12-10 09:30:00.123\"}";
         mvc.perform(post("/api/visitors").contentType("application/json").content(create))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.data.id").value("1"));
@@ -256,18 +266,22 @@ class VisitorServiceTest {
         assertTrue(sql(list.getSql()).contains("ORDER BY v.created_at ASC, v.id ASC LIMIT ? OFFSET ?"));
         assertFalse(list.getSql().contains("%a!!%"));
         String duplicate = sql(configuration.getMappedStatement(ns+"lockDuplicate").getBoundSql(
-                new Duplicate(101,201,"示例",null,NOW)).getSql());
+                new Duplicate(301,101,201,"示例",null,NOW)).getSql());
         assertTrue(duplicate.contains("phone <=> ?"));
         assertTrue(duplicate.contains("status IN ('REGISTERED','INSIDE')"));
         assertTrue(duplicate.endsWith("FOR UPDATE"));
+        var cancellation = configuration.getMappedStatement(ns+"lockRegisteredForStay")
+                .getBoundSql(Map.of("accommodationId",301L));
+        assertTrue(sql(cancellation.getSql()).contains("WHERE accommodation_id=? AND status='REGISTERED'"));
+        assertFalse(sql(cancellation.getSql()).contains("created_at"));
         assertFalse(duplicate.contains("purpose"));
     }
 
     private static String sql(String text) { return text.strip().replaceAll("\\s+"," "); }
-    private static Key key(Status status,long version,LocalDateTime entered) { return new Key(1,101,201,status,version,entered); }
-    private static Create create() { return new Create(" 来访者 ","   ","探访",TIME.format(NOW),"101"); }
+    private static Key key(Status status,long version,LocalDateTime entered) { return new Key(1,101,201,status,version,entered,null); }
+    private static Create create() { return new Create(" 来访者 ","   ","探访",TIME.format(NOW),"101","301"); }
     private static Row row(Status status) {
         return new Row(1,"来访者","123456781234",101,"学生",201,"201",301,"楼栋",11,"探访",NOW,
-                null,null,status,11,"宿管",0,NOW,NOW,null,null,null,null);
+                null,null,status,11,"宿管",0,NOW,NOW,null,null,null,null,301L);
     }
 }

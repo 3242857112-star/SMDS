@@ -66,8 +66,12 @@ class VisitorIntegration {
         public boolean lockStudent(long studentId) {
             return students.lockStudentAndCheckActive(studentId);
         }
-        public Long locateActiveRoom(long studentId) {
-            return residence.locate(studentId);
+        public Long locateStay(long accommodationId, long studentId) {
+            return residence.locateStay(accommodationId, studentId);
+        }
+
+        public boolean matchesLockedStay(long accommodationId, long studentId, long roomId) {
+            return residence.matchesLockedStay(accommodationId, studentId, roomId);
         }
 
         public Room lockRoom(long roomId) { return snapshot(rooms.lock(Set.of(roomId)).get(roomId)); }

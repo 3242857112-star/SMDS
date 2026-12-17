@@ -38,7 +38,8 @@ public interface VisitorPorts {
     /** Lock sys_user first and report ACTIVE STUDENT without exposing a missing/disabled distinction. */
     boolean lockStudent(long studentId);
     /** Preliminary read only. Return null when no active accommodation exists. */
-    Long locateActiveRoom(long studentId);
+    Long locateStay(long accommodationId, long studentId);
+    boolean matchesLockedStay(long accommodationId, long studentId, long roomId);
     /** Lock building then room. Return a fresh authorization snapshot. */
     Room lockRoom(long roomId);
     /** Current locking read after student/building/room locks. */

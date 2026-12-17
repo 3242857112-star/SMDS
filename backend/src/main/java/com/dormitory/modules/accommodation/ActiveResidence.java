@@ -26,6 +26,19 @@ public class ActiveResidence {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public Long locateStay(long id, long studentId) {
+        WriteChecks.requireWriteTransaction();
+        return mapper.roomForActiveStay(id, studentId, false);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean matchesLockedStay(long id, long studentId, long roomId) {
+        rooms.requireLocked(roomId);
+        Long activeRoom = mapper.roomForActiveStay(id, studentId, true);
+        return activeRoom != null && activeRoom == roomId;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public boolean matchesLockedRoom(long studentId, long roomId) {
         rooms.requireLocked(roomId);
         Long active = mapper.lockActiveRoom(studentId);

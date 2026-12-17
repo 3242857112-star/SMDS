@@ -6,7 +6,7 @@
     r.room_no, b.id AS building_id, b.name AS building_name, b.manager_id, v.purpose,
     v.expected_at, v.entered_at, v.left_at, v.status, v.registered_by, registrar.name AS registered_by_name,
     v.version, v.created_at, v.updated_at, v.cancelled_at, v.cancelled_by,
-    canceller.name AS cancelled_by_name, v.cancel_reason
+    canceller.name AS cancelled_by_name, v.cancel_reason, v.accommodation_id
   </sql>
   <sql id="rowTables">
     FROM visitor v JOIN sys_user s ON s.id=v.student_id
@@ -51,7 +51,7 @@
     FROM visitor_log l JOIN sys_user u ON u.id=l.operator_id
     WHERE l.visitor_id=#{id} ORDER BY l.operated_at ASC,l.id ASC
   </select>
-  <sql id="keyColumns">id,student_id,room_id,status,version,entered_at</sql>
+  <sql id="keyColumns">id,student_id,room_id,status,version,entered_at,accommodation_id</sql>
   <select id="locate" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
     SELECT <include refid="keyColumns"/> FROM visitor WHERE id=#{id}
   </select>
@@ -60,14 +60,14 @@
   </select>
   <select id="lockDuplicate" resultType="java.lang.Long">
     SELECT id FROM visitor
-    WHERE student_id=#{studentId} AND room_id=#{roomId} AND visitor_name=#{visitorName}
+    WHERE accommodation_id=#{accommodationId} AND visitor_name=#{visitorName}
       AND phone &lt;=&gt; #{phone,jdbcType=VARCHAR} AND expected_at=#{expectedAt}
       AND status IN ('REGISTERED','INSIDE')
     ORDER BY id LIMIT 1 FOR UPDATE
   </select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-    INSERT INTO visitor(visitor_name,phone,student_id,room_id,purpose,expected_at,status,registered_by,version,created_at,updated_at)
-    VALUES(#{visit.visitorName},#{visit.phone,jdbcType=VARCHAR},#{visit.studentId},#{visit.roomId},#{purpose},
+    INSERT INTO visitor(accommodation_id,visitor_name,phone,student_id,room_id,purpose,expected_at,status,registered_by,version,created_at,updated_at)
+    VALUES(#{visit.accommodationId},#{visit.visitorName},#{visit.phone,jdbcType=VARCHAR},#{visit.studentId},#{visit.roomId},#{purpose},
            #{visit.expectedAt},'REGISTERED',#{registeredBy},0,#{now},#{now})
   </insert>
   <update id="transition">
@@ -95,18 +95,7 @@
   </select>
   <select id="lockRegisteredForStay" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
     SELECT <include refid="keyColumns"/> FROM visitor
-    WHERE student_id=#{studentId} AND room_id=#{roomId} AND status='REGISTERED'
-      AND created_at &gt;= #{checkInAt}
-    ORDER BY id FOR UPDATE
-  </select>
-  <select id="hasAmbiguousStayBoundary" resultType="boolean">
-    SELECT EXISTS (
-      SELECT 1 FROM visitor v
-      JOIN accommodation a ON a.student_id=v.student_id AND a.room_id=v.room_id
-      WHERE v.student_id=#{studentId} AND v.room_id=#{roomId} AND v.status='REGISTERED'
-        AND v.created_at=#{checkInAt} AND a.check_out_at=#{checkInAt}
-        AND a.id &lt;&gt; #{accommodationId}
-    )
+    WHERE accommodation_id=#{accommodationId} AND status='REGISTERED' ORDER BY id FOR UPDATE
   </select>
   <select id="lockRoomLifecycleRows" resultType="com.dormitory.modules.visitor.VisitorMapper$Key">
     SELECT <include refid="keyColumns"/> FROM visitor

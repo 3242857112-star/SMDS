@@ -71,15 +71,17 @@ public class VisitorService {
         if (expected == null) throw error(BAD_REQUEST,"请填写预计到访时间");
 
         boolean activeStudent = ports.lockStudent(student);
-        Long roomId = ports.locateActiveRoom(student);
+        Long accommodationId = id(input.accommodationId());
+        if (accommodationId == null) throw error(BAD_REQUEST,"请选择有效住宿");
+        Long roomId = ports.locateStay(accommodationId,student);
         if (roomId == null) throw conflict("学生没有有效住宿");
         Room room = ports.lockRoom(roomId);
         authorize(actor,student,room.managerId());
         if (!activeStudent) throw conflict("学生状态不允许登记");
-        requireAvailable(student,room);
+        requireAvailable(student,room,accommodationId);
         LocalDateTime now = ports.now();
         if (expected.isBefore(now)) throw error(BAD_REQUEST,"预计到访时间不能早于当前时间");
-        var duplicate = new Duplicate(student,roomId,name,phone,expected);
+        var duplicate = new Duplicate(accommodationId,student,roomId,name,phone,expected);
         if (mapper.lockDuplicate(duplicate) != null) throw conflict("相同访问已登记");
         var draft = new Draft(duplicate,purpose,actor.id(),now);
         if (mapper.insert(draft) != 1 || draft.getId() == null) throw new IllegalStateException("Visitor insert failed");
@@ -111,7 +113,7 @@ public class VisitorService {
         authorize(actor,located.studentId(),room.managerId());
         if (next == Status.INSIDE) {
             if (!activeStudent) throw conflict("学生状态不允许入场");
-            requireAvailable(located.studentId(),room);
+            requireAvailable(located.studentId(),room,located.accommodationId());
         }
         Key locked = required(mapper.lock(id));
         if (locked.studentId() != located.studentId() || locked.roomId() != located.roomId()) throw conflict("访问单已变化");
@@ -128,8 +130,12 @@ public class VisitorService {
         return view(required(mapper.detail(id)));
     }
 
-    private void requireAvailable(long student, Room room) {
-        if (!room.buildingActive() || !room.available() || !ports.lockAndCheckActiveAccommodation(student,room.id())) {
+    private void requireAvailable(long student, Room room, Long accommodationId) {
+        if (!room.buildingActive() || !room.available()) throw conflict("房间不可用或有效住宿已变化");
+        boolean current = accommodationId == null
+                ? ports.lockAndCheckActiveAccommodation(student,room.id())
+                : ports.matchesLockedStay(accommodationId,student,room.id());
+        if (!current) {
             throw conflict("房间不可用或有效住宿已变化");
         }
     }
@@ -144,7 +150,7 @@ public class VisitorService {
                 str(row.roomId()),row.roomNo(),str(row.buildingId()),row.buildingName(),row.purpose(),
                 format(row.expectedAt()),format(row.enteredAt()),format(row.leftAt()),row.status().name(),
                 str(row.registeredBy()),row.registeredByName(),row.version(),format(row.createdAt()),format(row.updatedAt()),
-                format(row.cancelledAt()),str(row.cancelledBy()),row.cancelledByName(),row.cancelReason());
+                format(row.cancelledAt()),str(row.cancelledBy()),row.cancelledByName(),row.cancelReason(),str(row.accommodationId()));
     }
 
     private VisitorLogVO log(Log row) {

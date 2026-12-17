@@ -1,6 +1,5 @@
 package com.dormitory.modules.accommodation;
 
-import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 
@@ -17,7 +16,7 @@ public interface AccommodationDependencies {
      * Visitor entry must serialize against the same room/attendance locks. */
     void requireNoInsideVisitors(long studentId, long roomId);
 
-    void cancelPendingVisitors(long accommodationId, long studentId, long roomId, LocalDateTime checkInAt, String reason);
+    void cancelPendingVisitors(long accommodationId, long roomId, String reason);
 
     void changeOccupiedCount(long roomId, int delta);
 

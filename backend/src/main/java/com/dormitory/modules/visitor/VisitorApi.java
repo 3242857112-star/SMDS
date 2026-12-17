@@ -18,7 +18,9 @@ public final class VisitorApi {
                          @JsonDeserialize(using = StringOnly.class) @NotBlank @Size(max = 255) String purpose,
                          @NotBlank @Pattern(regexp = "[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}")
                          @JsonDeserialize(using = StringOnly.class) String expectedAt,
-                         @Pattern(regexp = "[1-9][0-9]{0,18}") @JsonDeserialize(using = StringOnly.class) String studentId) {
+                         @Pattern(regexp = "[1-9][0-9]{0,18}") @JsonDeserialize(using = StringOnly.class) String studentId,
+                         @NotBlank @Pattern(regexp = "[1-9][0-9]{0,18}")
+                         @JsonDeserialize(using = StringOnly.class) String accommodationId) {
         @JsonAnySetter public void unknown(String key, Object value) { rejectUnknown(); }
     }
     public record Action(@NotNull @Min(0) @Max(4294967295L) @JsonDeserialize(using = IntegerOnly.class) Long version,
@@ -52,7 +54,7 @@ public final class VisitorApi {
                             String roomId, String roomNo, String buildingId, String buildingName, String purpose,
                             String expectedAt, String enteredAt, String leftAt, String status, String registeredBy,
                             String registeredByName, long version, String createdAt, String updatedAt,
-                            String cancelledAt, String cancelledBy, String cancelledByName, String cancelReason) {}
+                            String cancelledAt, String cancelledBy, String cancelledByName, String cancelReason, String accommodationId) {}
     public record VisitorLogVO(String id, String visitorId, String operatorId, String operatorName, String action,
                                String operatedAt, String remark, String createdAt) {}
     public record VisitorDetailVO(@com.fasterxml.jackson.annotation.JsonUnwrapped VisitorVO visitor,

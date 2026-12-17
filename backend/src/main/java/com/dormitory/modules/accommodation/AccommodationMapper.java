@@ -27,6 +27,7 @@ interface AccommodationMapper {
     Accommodation find(@Param("scope") ScopeFilter scope, @Param("id") long id);
     List<AccommodationLog> logs(@Param("scope") ScopeFilter scope, @Param("id") long id);
     Long activeRoom(@Param("student") long student);
+    Long roomForActiveStay(@Param("id") long id, @Param("student") long student, @Param("lock") boolean lock);
     Long lockActiveRoom(@Param("student") long student);
     boolean occupied(@Param("room") long room, @Param("bed") int bed);
     int insert(Insert insert);

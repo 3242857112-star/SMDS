@@ -31,7 +31,7 @@ class CourseRoomFaultTest {
         when(ports.requireLockedRoom(4)).thenReturn(new VisitorPorts.Room(4,2,true,true));
         when(ports.requireActor()).thenReturn(new VisitorPorts.Actor(2,VisitorPorts.Scope.MANAGED_BUILDINGS));
         when(ports.now()).thenReturn(now);
-        var old=new VisitorMapper.Key(7,3,4,VisitorMapper.Status.REGISTERED,0,null);
+        var old=new VisitorMapper.Key(7,3,4,VisitorMapper.Status.REGISTERED,0,null,null);
         when(visits.lockRoomLifecycleRows(4)).thenReturn(List.of(old));
         var state=new AtomicReference<>("REGISTERED");
         when(visits.transition(old,VisitorMapper.Status.CANCELLED,now,2,"房间停用")).thenAnswer(call->{

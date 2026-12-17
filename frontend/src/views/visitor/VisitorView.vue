@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
+import { listAccommodations } from '../../api/accommodation'
 import {
   listVisitors, getVisitor, registerVisitor, enterVisitor, leaveVisitor, cancelVisitor
 } from '../../api/visitor'
@@ -12,6 +13,7 @@ const props = defineProps({
 const filters = reactive({ pageNum: 1, pageSize: 10, visitorName: '', status: '' })
 const criteria = reactive({ visitorName: '', status: '' })
 const draft = reactive({ visitorName: '', phone: '', purpose: '', expectedAt: '', studentId: '' })
+const activeStay = ref(null)
 const rows = ref([])
 const total = ref(0)
 const detail = ref(null)
@@ -74,10 +76,25 @@ function showPage(page) {
   return run(() => refresh({ ...filters, pageNum: page }))
 }
 
+async function lookupStay() {
+  activeStay.value = null
+  const studentId = props.mayManage ? draft.studentId : undefined
+  if (props.mayManage && !studentId) return null
+  const { data } = await listAccommodations({ status: 'ACTIVE', studentId, pageSize: 2 })
+  if (data.total === 1 && data.records.length === 1) activeStay.value = data.records[0]
+  return activeStay.value
+}
+
 function create() {
   return run(async () => {
     const headers = await props.csrfHeaders?.()
-    const payload = { ...draft, phone: draft.phone || null, studentId: draft.studentId || null }
+    const stay = await lookupStay()
+    if (!stay) {
+      failure.value = '未找到唯一有效住宿，请核对学生和住宿状态。'
+      return
+    }
+    const payload = { ...draft, phone: draft.phone || null, studentId: draft.studentId || null,
+      accommodationId: stay.id }
     const response = await registerVisitor(payload, headers)
     if (response.code !== 201) throw new Error('登记响应格式异常')
     notice.value = '登记成功'
@@ -109,7 +126,7 @@ function action(kind) {
 }
 
 watch(() => props.enabled, value => {
-  if (value) run(refresh)
+  if (value) run(async () => { await refresh(); if (!props.mayManage) await lookupStay() })
   else { rows.value = []; detail.value = null; total.value = 0 }
 }, { immediate: true })
 </script>
@@ -124,7 +141,10 @@ watch(() => props.enabled, value => {
       <form @submit.prevent="create">
         <h2>访客登记</h2>
         <fieldset :disabled="busy || !csrfHeaders">
-          <label v-if="mayManage">被访学生 ID <input v-model.trim="draft.studentId" required inputmode="numeric"></label>
+          <label v-if="mayManage">被访学生 ID <input v-model.trim="draft.studentId" required inputmode="numeric" @input="activeStay = null"></label>
+          <button v-if="mayManage" type="button" @click="run(lookupStay)">查询有效住宿</button>
+          <p v-if="activeStay">关联住宿 {{ activeStay.id }} · 房间 {{ activeStay.roomNo }}</p>
+          <p v-else-if="!mayManage">当前未查到有效住宿。</p>
           <label>访客姓名 <input v-model="draft.visitorName" required maxlength="50"></label>
           <label>联系电话 <input v-model="draft.phone" maxlength="20"></label>
           <label>来访目的 <input v-model="draft.purpose" required maxlength="255"></label>
@@ -159,6 +179,7 @@ watch(() => props.enabled, value => {
       </nav>
       <article v-if="detail">
         <h2>{{ detail.visitorName }} · {{ states[detail.status] }}</h2>
+        <p>关联住宿 {{ detail.accommodationId ?? '历史预约未关联' }}</p>
         <p>{{ detail.purpose }} · {{ detail.phoneMasked || '未提供电话' }}</p>
         <p>进场 {{ detail.enteredAt || '—' }} · 离场 {{ detail.leftAt || '—' }}</p>
         <p v-if="detail.cancelReason">取消原因：{{ detail.cancelReason }}</p>
