@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 interface RepairMapper {
-    enum Status { SUBMITTED, PROCESSING, PENDING_CONFIRM, COMPLETED, CANCELLED }
+    enum Status { SUBMITTED, PROCESSING, PENDING_CONFIRM, REOPENED, COMPLETED, CANCELLED }
 
     record Row(long id, long studentId, long roomId, long managerId, String category, String title,
                String description, List<String> imageUrls, Status status, Long handlerId,

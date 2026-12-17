@@ -1,6 +1,8 @@
 package com.dormitory.modules.room;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -85,6 +87,65 @@ public class RoomLocks {
         if (jdbc.sql(sql).param(roomId).update() != 1) {
             throw new BusinessException(CONFLICT, "房间人数已变化");
         }
+    }
+
+    private record RepairCycle(long repairId, long startVersion, String originalStatus) {}
+
+    public void beginRepairCycle(long roomId, long repairId, long startVersion, LocalDateTime now) {
+        var room = requireLocked(roomId);
+        if (!room.buildingActive()) throw new BusinessException(CONFLICT, "楼栋已停用");
+        String status = currentStatus(roomId);
+        var active = activeRepairCycles(roomId);
+        if (active.stream().anyMatch(cycle -> cycle.repairId() == repairId)) {
+            throw new BusinessException(CONFLICT, "报修已有未结束的维修周期");
+        }
+        String originalStatus = active.isEmpty() ? status : active.get(0).originalStatus();
+        WriteChecks.exactlyOne(jdbc.sql("""
+                INSERT INTO room_repair_cycle (repair_id,start_version,room_id,original_status,started_at)
+                VALUES (?,?,?,?,?)
+                """).params(repairId, startVersion, roomId, originalStatus, now).update());
+        if ("AVAILABLE".equals(status)) updateStatus(roomId, status, "MAINTENANCE", now);
+    }
+
+    public void finishRepairCycle(long roomId, long repairId, LocalDateTime now) {
+        var room = requireLocked(roomId);
+        var active = activeRepairCycles(roomId);
+        var current = active.stream().filter(cycle -> cycle.repairId() == repairId).findFirst();
+        if (current.isEmpty()) return; // Pre-migration repairs have no trusted original room state.
+        var cycle = current.get();
+        WriteChecks.exactlyOne(jdbc.sql("""
+                UPDATE room_repair_cycle SET finished_at=?
+                WHERE repair_id=? AND start_version=? AND finished_at IS NULL
+                """).params(now, repairId, cycle.startVersion()).update());
+        if (active.size() == 1 && room.buildingActive() && "MAINTENANCE".equals(currentStatus(roomId))
+                && !"MAINTENANCE".equals(cycle.originalStatus())) {
+            updateStatus(roomId, "MAINTENANCE", cycle.originalStatus(), now);
+        }
+    }
+
+    public void requireNoActiveRepair(long roomId) {
+        requireLocked(roomId);
+        if (!activeRepairCycles(roomId).isEmpty()) {
+            throw new BusinessException(CONFLICT, "房间仍有进行中的维修");
+        }
+    }
+
+    private List<RepairCycle> activeRepairCycles(long roomId) {
+        return jdbc.sql("""
+                SELECT repair_id,start_version,original_status FROM room_repair_cycle
+                WHERE room_id=? AND finished_at IS NULL ORDER BY repair_id,start_version FOR UPDATE
+                """).param(roomId).query((row, index) ->
+                new RepairCycle(row.getLong(1), row.getLong(2), row.getString(3))).list();
+    }
+
+    private String currentStatus(long roomId) {
+        return jdbc.sql("SELECT status FROM room WHERE id=? FOR UPDATE")
+                .param(roomId).query(String.class).single();
+    }
+
+    private void updateStatus(long roomId, String from, String to, LocalDateTime now) {
+        WriteChecks.exactlyOne(jdbc.sql("UPDATE room SET status=?,updated_at=? WHERE id=? AND status=?")
+                .params(to, now, roomId, from).update());
     }
 
     private static BusinessException missing() {

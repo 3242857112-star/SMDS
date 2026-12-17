@@ -103,6 +103,7 @@ public class RoomService {
         if (!room.buildingActive()) throw conflict("楼栋已停用");
         var current = required(mapper.detail(id));
         if (status.equals(current.status())) return view(current);
+        if (!"DISABLED".equals(status)) locks.requireNoActiveRepair(id);
         if ("DISABLED".equals(status)) {
             if (room.occupied() != 0 || mapper.largestActiveBed(id) != 0) throw conflict("房间仍有有效住宿");
             visitors.cancelRegisteredForRoom(id, "房间停用");

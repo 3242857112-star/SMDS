@@ -5,7 +5,7 @@ import { currentUser } from '../../api/auth'
 import { act, detail, list, submit } from '../../api/repair'
 
 const categories = { WATER: '供排水', ELECTRICITY: '用电', FURNITURE: '家具', OTHER: '其他' }
-const states = { SUBMITTED: '已提交', PROCESSING: '处理中', PENDING_CONFIRM: '待确认', COMPLETED: '已完成', CANCELLED: '已取消' }
+const states = { SUBMITTED: '已提交', PROCESSING: '处理中', PENDING_CONFIRM: '待确认', REOPENED: '待重新开工', COMPLETED: '已完成', CANCELLED: '已取消' }
 const actions = { start: '接单', resolve: '提交处理结果', confirm: '确认完成', reject: '要求重新处理', cancel: '取消报修' }
 const rows = ref([])
 const page = ref(1)
@@ -25,6 +25,7 @@ function allowed(row) {
   const own = row.studentId === user.id
   const manager = user.role !== 'STUDENT'
   if (row.status === 'SUBMITTED') return manager ? ['start', 'cancel'] : own ? ['cancel'] : []
+  if (row.status === 'REOPENED' && user.role !== 'STUDENT') return ['start']
   if (row.status === 'PROCESSING' && (user.role === 'ADMIN' || row.handlerId === user.id)) return ['resolve']
   if (row.status === 'PENDING_CONFIRM' && own) return ['confirm', 'reject']
   return []
@@ -34,7 +35,7 @@ function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : '—'
 }
 
-const statusTags = { SUBMITTED: 'info', PROCESSING: 'warning', PENDING_CONFIRM: 'warning', COMPLETED: 'success', CANCELLED: 'info' }
+const statusTags = { SUBMITTED: 'info', PROCESSING: 'warning', PENDING_CONFIRM: 'warning', REOPENED: 'warning', COMPLETED: 'success', CANCELLED: 'info' }
 
 function logLabel(log) {
   return actions[log.action?.toLowerCase()] ?? '提交报修'

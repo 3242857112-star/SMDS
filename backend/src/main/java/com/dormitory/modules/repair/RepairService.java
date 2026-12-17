@@ -30,7 +30,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 class RepairService {
     enum Action {
         START(SUBMITTED, PROCESSING), RESOLVE(PROCESSING, PENDING_CONFIRM),
-        CONFIRM(PENDING_CONFIRM, COMPLETED), REJECT(PENDING_CONFIRM, PROCESSING), CANCEL(SUBMITTED, CANCELLED);
+        CONFIRM(PENDING_CONFIRM, COMPLETED), REJECT(PENDING_CONFIRM, REOPENED), CANCEL(SUBMITTED, CANCELLED);
 
         final Status from;
         final Status to;
@@ -113,7 +113,8 @@ class RepairService {
             case CANCEL -> owner || user.role() != Role.STUDENT;
         };
         if (!allowed) throw forbidden();
-        if (row.status() != action.from) throw conflict("报修状态已变化，请刷新后重试");
+        boolean restarting = action == Action.START && row.status() == REOPENED;
+        if (row.status() != action.from && !restarting) throw conflict("报修状态已变化，请刷新后重试");
         if (row.version() == 4294967295L) throw conflict("报修记录版本已到上限，请重新提交报修");
         if (row.version() != input.version()) throw conflict("报修记录已被其他人更新，请刷新后重试");
         var now = BusinessTime.now();
@@ -123,10 +124,12 @@ class RepairService {
         Long handler = action == Action.START ? Long.valueOf(user.id()) : row.handlerId();
         var processed = action == Action.START ? now : row.processedAt();
         var completed = action == Action.CONFIRM ? now : null;
-        WriteChecks.exactlyOne(mapper.transition(new Change(id, row.version(), action.from, action.to,
+        WriteChecks.exactlyOne(mapper.transition(new Change(id, row.version(), row.status(), action.to,
                 handler, processed, completed, now)));
         WriteChecks.exactlyOne(mapper.append(new Event(id, user.id(), action.name(), input.note().trim(),
-                action.from, action.to, now)));
+                row.status(), action.to, now)));
+        if (action == Action.START) rooms.beginRepairCycle(row.roomId(), id, row.version() + 1, now);
+        if (action == Action.RESOLVE) rooms.finishRepairCycle(row.roomId(), id, now);
         return view(required(mapper.detail(id)));
     }
 
