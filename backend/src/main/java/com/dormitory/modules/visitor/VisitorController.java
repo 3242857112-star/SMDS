@@ -34,6 +34,17 @@ public class VisitorController {
         return Result.success(service.detail(ports.parseId(id)));
     }
 
+    @PutMapping("/{id}")
+    public Result<VisitorVO> update(@PathVariable String id, @Valid @RequestBody Update input) {
+        return Result.success(service.update(ports.parseId(id), input));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable String id, @Valid @RequestBody Cancel input) {
+        service.cancel(ports.parseId(id), input);
+    }
+
     @PostMapping("/{id}/check-in") public Result<VisitorVO> enter(@PathVariable String id, @Valid @RequestBody Action input) {
         return Result.success(service.enter(ports.parseId(id),input));
     }

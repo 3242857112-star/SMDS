@@ -97,6 +97,23 @@ class RepairService {
     }
 
     @Transactional
+    public View update(String textId, RepairController.Update input) {
+        long id = ApiIds.parse(textId);
+        var user = current.require();
+        var initial = required(mapper.detail(id));
+        if (user.role() != Role.STUDENT || user.id() != initial.studentId()) throw forbidden();
+
+        // Use the same lock order as the state machine so an edit cannot race with START.
+        rooms.lock(Set.of(initial.roomId()));
+        var row = required(mapper.lock(id));
+        if (row.status() != SUBMITTED || row.version() != input.version() || row.version() == 4294967295L) {
+            throw conflict("报修状态或版本已变化，请刷新后重试");
+        }
+        WriteChecks.exactlyOne(mapper.updateDetails(id, row.version(), input.details(), BusinessTime.now()));
+        return view(required(mapper.detail(id)));
+    }
+
+    @Transactional
     public View apply(String textId, Action action, RepairController.Command input) {
         long id = ApiIds.parse(textId);
         var user = current.require();

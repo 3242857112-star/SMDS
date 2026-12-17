@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import jakarta.validation.constraints.Size;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -67,6 +68,17 @@ public class AccommodationController {
         var actor = access.currentActor();
         return Result.success(AccommodationView.from(commands.transfer(actor, ApiIds.parse(id),
                 ApiIds.parse(body.roomId()), body.bedNo(), body.reason())));
+    }
+
+    @PatchMapping("/{id}")
+    public Result<?> update(@PathVariable String id, @Valid @RequestBody Transfer body) {
+        return transfer(id, body);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable String id, @Valid @RequestBody Checkout body) {
+        commands.checkOut(access.currentActor(), ApiIds.parse(id), body.reason());
     }
 
     public record CheckIn(@NotBlank String studentId, @NotBlank String roomId,

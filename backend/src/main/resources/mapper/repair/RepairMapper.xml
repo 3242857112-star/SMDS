@@ -55,6 +55,12 @@
       #{input.imageUrls,jdbcType=VARCHAR,typeHandler=com.dormitory.common.mapper.StringListJsonTypeHandler},
       #{now}, #{now}, #{now})
   </insert>
+  <update id="updateDetails">
+    UPDATE repair SET category=#{input.category}, title=TRIM(#{input.title}), description=TRIM(#{input.description}),
+      image_urls=#{input.imageUrls,jdbcType=VARCHAR,typeHandler=com.dormitory.common.mapper.StringListJsonTypeHandler},
+      version=version+1, updated_at=#{now}
+    WHERE id=#{id} AND status='SUBMITTED' AND version=#{version} AND version &lt; 4294967295
+  </update>
   <update id="transition">
     UPDATE repair SET status = #{after}, handler_id = #{handler,jdbcType=BIGINT},
       processed_at = #{processed,jdbcType=TIMESTAMP}, completed_at = #{completed,jdbcType=TIMESTAMP},

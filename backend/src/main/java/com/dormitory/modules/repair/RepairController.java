@@ -22,6 +22,8 @@ class RepairController {
                   @Size(max = 5) List<@NotBlank @Size(max = 500) String> imageUrls) {}
     record Command(@NotNull @Min(0) @Max(4294967295L) Long version, @NotBlank @Size(max = 1000) String note) {}
 
+    record Update(@NotNull @Min(0) @Max(4294967295L) Long version, @NotNull @Valid Create details) {}
+
     @GetMapping
     Result<?> list(@ModelAttribute PageRequest page, @RequestParam(required = false) RepairMapper.Status status) {
         return Result.success(service.list(page, status));
@@ -33,6 +35,17 @@ class RepairController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Result<?> create(@Valid @RequestBody Create input) { return Result.created(service.create(input)); }
+
+    @PutMapping("/{id}")
+    Result<?> update(@PathVariable String id, @Valid @RequestBody Update input) {
+        return Result.success(service.update(id, input));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable String id, @Valid @RequestBody Command input) {
+        service.apply(id, RepairService.Action.CANCEL, input);
+    }
 
     @PostMapping("/{id}/actions/{action:start|resolve|confirm|reject|cancel}")
     Result<?> action(@PathVariable String id, @PathVariable String action, @Valid @RequestBody Command input) {

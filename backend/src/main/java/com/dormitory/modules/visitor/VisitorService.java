@@ -89,6 +89,33 @@ public class VisitorService {
     }
 
     @Transactional(rollbackFor = Exception.class)
+    public VisitorVO update(long id, Update input) {
+        Actor actor = ports.requireActor();
+        Key located = required(mapper.locate(id));
+        boolean activeStudent = ports.lockStudent(located.studentId());
+        Room room = ports.lockRoom(located.roomId());
+        authorize(actor, located.studentId(), room.managerId());
+        if (!activeStudent || located.accommodationId() == null) throw conflict("访问单没有可修改的有效住宿");
+        requireAvailable(located.studentId(), room, located.accommodationId());
+
+        Key locked = required(mapper.lock(id));
+        if (!locked.equals(located) || locked.status() != Status.REGISTERED
+                || locked.version() != input.version() || locked.version() == 4294967295L) {
+            throw conflict("访问单状态或版本已变化");
+        }
+        String name = text(input.visitorName(), 50, true);
+        String phone = text(input.phone(), 20, false);
+        String purpose = text(input.purpose(), 255, true);
+        LocalDateTime now = ports.now();
+        LocalDateTime expected = ports.parseTime(input.expectedAt());
+        if (expected.isBefore(now)) throw error(BAD_REQUEST, "预计到访时间不能早于当前时间");
+        var visit = new Duplicate(locked.accommodationId(), locked.studentId(), locked.roomId(), name, phone, expected, id);
+        if (mapper.lockDuplicate(visit) != null) throw conflict("相同访问已登记");
+        if (mapper.updateDetails(locked, visit, purpose, now) != 1) throw conflict("访问单已变化");
+        return view(required(mapper.detail(id)));
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public VisitorVO enter(long id, Action input) {
         return transition(id,input.version(),text(input.remark(),255,false), Status.INSIDE);
     }

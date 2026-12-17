@@ -42,6 +42,8 @@ interface RepairMapper {
     Row lock(@Param("id") long id);
     List<Log> logs(@Param("id") long id);
     int insert(Draft draft);
+    int updateDetails(@Param("id") long id, @Param("version") long version,
+                      @Param("input") RepairController.Create input, @Param("now") LocalDateTime now);
     int transition(Change change);
     int append(Event event);
 }

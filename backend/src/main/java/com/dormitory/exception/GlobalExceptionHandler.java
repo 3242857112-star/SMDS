@@ -8,6 +8,7 @@ import org.springframework.beans.BeanInstantiationException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -34,6 +35,11 @@ public class GlobalExceptionHandler {
   if(conflict.isPresent()) return error(HttpStatus.CONFLICT,conflict.get());
   log.error("Database operation failed: {}",e.getClass().getSimpleName());
   return error(HttpStatus.INTERNAL_SERVER_ERROR,"数据操作失败");
+ }
+ @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+ public ResponseEntity<Result<Void>> methodNotAllowed(HttpRequestMethodNotSupportedException e){
+  return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).headers(e.getHeaders())
+    .body(Result.failure(HttpStatus.METHOD_NOT_ALLOWED.value(), "请求方法不受支持"));
  }
  @ExceptionHandler(NoResourceFoundException.class)
  public ResponseEntity<Result<Void>> missing(Exception e){return error(HttpStatus.NOT_FOUND,"资源不存在");}

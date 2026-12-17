@@ -69,6 +69,16 @@ class BusinessApiTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(400));
     }
 
+    @Test void unsupportedMethodUsesResultAndPreservesAllow() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new Api())
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(patch("/probe"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("GET")))
+                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("POST")))
+                .andExpect(jsonPath("$.code").value(405));
+    }
+
     @Test void databaseResponsesClassifyOnlyKnownPairsAndHideDetails() {
         var handler = new GlobalExceptionHandler();
         for (var e : new SQLException[]{new SQLException("private SQL", "23000", 1062),

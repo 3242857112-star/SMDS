@@ -63,6 +63,7 @@
     WHERE accommodation_id=#{accommodationId} AND visitor_name=#{visitorName}
       AND phone &lt;=&gt; #{phone,jdbcType=VARCHAR} AND expected_at=#{expectedAt}
       AND status IN ('REGISTERED','INSIDE')
+      <if test="excludedId != null">AND id != #{excludedId}</if>
     ORDER BY id LIMIT 1 FOR UPDATE
   </select>
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
@@ -70,6 +71,12 @@
     VALUES(#{visit.accommodationId},#{visit.visitorName},#{visit.phone,jdbcType=VARCHAR},#{visit.studentId},#{visit.roomId},#{purpose},
            #{visit.expectedAt},'REGISTERED',#{registeredBy},0,#{now},#{now})
   </insert>
+  <update id="updateDetails">
+    UPDATE visitor SET visitor_name=#{visit.visitorName}, phone=#{visit.phone,jdbcType=VARCHAR},
+      purpose=#{purpose}, expected_at=#{visit.expectedAt}, version=version+1, updated_at=#{now}
+    WHERE id=#{old.id} AND status='REGISTERED' AND version=#{old.version} AND version &lt; 4294967295
+      AND accommodation_id=#{visit.accommodationId}
+  </update>
   <update id="transition">
     UPDATE visitor SET status=#{next},version=version+1,updated_at=#{now},
     <choose>

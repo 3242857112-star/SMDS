@@ -24,7 +24,12 @@ public interface VisitorMapper {
     record Filter(Long selfId, Long managerId, Status status, Long studentId, Long roomId, Long buildingId,
                   LocalDateTime expectedFrom, LocalDateTime expectedTo, String visitorNameLike) {}
 
-    record Duplicate(long accommodationId, long studentId, long roomId, String visitorName, String phone, LocalDateTime expectedAt) {}
+    record Duplicate(long accommodationId, long studentId, long roomId, String visitorName, String phone,
+                     LocalDateTime expectedAt, Long excludedId) {
+        Duplicate(long accommodationId, long studentId, long roomId, String visitorName, String phone, LocalDateTime expectedAt) {
+            this(accommodationId, studentId, roomId, visitorName, phone, expectedAt, null);
+        }
+    }
 
     final class Draft {
         private Long id;
@@ -56,6 +61,8 @@ public interface VisitorMapper {
     List<Log> logs(@Param("id") long id);
     Long lockDuplicate(Duplicate criteria);
     int insert(Draft draft);
+    int updateDetails(@Param("old") Key old, @Param("visit") Duplicate visit,
+                      @Param("purpose") String purpose, @Param("now") LocalDateTime now);
     int transition(@Param("old") Key old, @Param("next") Status next, @Param("now") LocalDateTime now,
                    @Param("operator") long operator, @Param("reason") String reason);
     int appendLog(@Param("id") long id, @Param("operator") long operator, @Param("action") String action,
