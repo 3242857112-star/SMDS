@@ -107,7 +107,7 @@ onMounted(refresh)
 </script>
 
 <template>
-  <section>
+  <section class="module-page">
     <h1>住宿管理</h1>
     <el-form inline @submit.prevent="search">
       <el-form-item label="学生 ID"><el-input v-model.trim="filters.studentId" inputmode="numeric" maxlength="19" clearable /></el-form-item>
@@ -128,7 +128,7 @@ onMounted(refresh)
       <el-table-column prop="roomNo" label="房间" />
       <el-table-column prop="bedNo" label="床号" />
       <el-table-column label="状态">
-        <template #default="{ row }">{{ statuses[row.status] }}</template>
+        <template #default="{ row }"><span class="state-tag" :data-state="row.status">{{ statuses[row.status] }}</span></template>
       </el-table-column>
       <el-table-column prop="checkInAt" label="入住时间" min-width="170" />
       <el-table-column prop="checkOutAt" label="迁出时间" min-width="170" />

@@ -130,7 +130,7 @@ onMounted(refresh)
 </script>
 
 <template>
-  <section>
+  <section class="module-page">
     <h1>报修管理</h1>
     <el-form inline @submit.prevent="search">
       <el-form-item label="状态">

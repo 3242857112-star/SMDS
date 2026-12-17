@@ -27,27 +27,32 @@ async function leave() {
 
 <template>
   <div class="shell">
-    <aside>
-      <div class="brand">SMDS<span>高校宿舍综合管理系统</span></div>
-      <router-link class="nav" to="/">系统首页</router-link>
-      <template v-if="currentUser">
-        <router-link class="nav" to="/buildings">楼栋管理</router-link>
-        <router-link class="nav" to="/rooms">房间管理</router-link>
-        <router-link class="nav" to="/repairs">报修管理</router-link>
-        <router-link class="nav" to="/accommodations">住宿管理</router-link>
-        <router-link class="nav" to="/visitors">访客管理</router-link>
-      </template>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div><strong>SMDS</strong><span class="brand-caption">高校宿舍综合管理系统</span></div>
+      </div>
+      <nav class="side-nav" aria-label="主导航">
+        <router-link class="nav" to="/"><span class="nav-mark" aria-hidden="true"></span>系统首页</router-link>
+        <template v-if="currentUser">
+          <router-link class="nav" to="/buildings"><span class="nav-mark" aria-hidden="true"></span>楼栋管理</router-link>
+          <router-link class="nav" to="/rooms"><span class="nav-mark" aria-hidden="true"></span>房间管理</router-link>
+          <router-link class="nav" to="/repairs"><span class="nav-mark" aria-hidden="true"></span>报修管理</router-link>
+          <router-link class="nav" to="/accommodations"><span class="nav-mark" aria-hidden="true"></span>住宿管理</router-link>
+          <router-link class="nav" to="/visitors"><span class="nav-mark" aria-hidden="true"></span>访客管理</router-link>
+        </template>
+      </nav>
     </aside>
     <div class="workspace">
-      <header>
+      <header class="topbar">
         <span>宿舍管理工作台</span>
         <span v-if="currentUser" class="user">
-          {{ roles[currentUser.role] }}
+          <span class="user-role">{{ roles[currentUser.role] }}</span>
           <el-button link :loading="leaving" @click="leave">退出登录</el-button>
         </span>
         <router-link v-else to="/login">登录</router-link>
       </header>
-      <main>
+      <main class="content">
         <router-view v-slot="{ Component, route }">
           <el-breadcrumb>
             <el-breadcrumb-item>工作台</el-breadcrumb-item>

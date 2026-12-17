@@ -25,7 +25,9 @@ async function submit() {
 <template>
   <div class="login">
     <section class="page">
+      <span class="brand-mark" aria-hidden="true">S</span>
       <h1>登录 SMDS</h1>
+      <p>高校宿舍综合管理系统</p>
       <el-form label-position="top" @submit.prevent="submit">
         <el-form-item label="账号">
           <el-input v-model="form.username" autocomplete="username" maxlength="64" />

@@ -132,13 +132,13 @@ watch(() => props.enabled, value => {
 </script>
 
 <template>
-  <section class="visitor-page">
+  <section class="module-page visitor-page">
     <h1>访客管理</h1>
     <p v-if="!enabled">等待公共认证和权限接入后启用。</p>
     <template v-else>
       <p v-if="failure" role="alert">{{ failure }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <form @submit.prevent="create">
+      <form class="visitor-card" @submit.prevent="create">
         <h2>访客登记</h2>
         <fieldset :disabled="busy || !csrfHeaders">
           <label v-if="mayManage">被访学生 ID <input v-model.trim="draft.studentId" required inputmode="numeric" @input="activeStay = null"></label>
@@ -149,35 +149,39 @@ watch(() => props.enabled, value => {
           <label>联系电话 <input v-model="draft.phone" maxlength="20"></label>
           <label>来访目的 <input v-model="draft.purpose" required maxlength="255"></label>
           <label>预计到访 <input v-model.trim="draft.expectedAt" required placeholder="yyyy-MM-dd HH:mm:ss.SSS"></label>
-          <button>登记</button>
+          <button class="primary">登记</button>
         </fieldset>
       </form>
-      <form @submit.prevent="search">
-        <h2>访问记录</h2>
-        <label>姓名 <input v-model.trim="criteria.visitorName" maxlength="50"></label>
-        <label>状态 <select v-model="criteria.status">
-          <option value="">全部</option>
-          <option v-for="(label, key) in states" :key="key" :value="key">{{ label }}</option>
-        </select></label>
-        <button :disabled="busy">查询</button>
-      </form>
-      <table>
-        <thead><tr><th>访客</th><th>被访学生</th><th>房间</th><th>预计到访</th><th>状态</th><th scope="col">详情</th></tr></thead>
-        <tbody>
-          <tr v-for="row in rows" :key="row.id">
-            <td>{{ row.visitorName }}</td><td>{{ row.studentName }}</td>
-            <td>{{ row.buildingName }} {{ row.roomNo }}</td><td>{{ row.expectedAt }}</td>
-            <td>{{ states[row.status] }}</td><td><button :disabled="busy" @click="open(row)">查看</button></td>
-          </tr>
-          <tr v-if="!rows.length"><td colspan="6">没有匹配的访问记录</td></tr>
-        </tbody>
-      </table>
-      <nav aria-label="访问记录分页">
-        <button :disabled="busy || filters.pageNum <= 1" @click="showPage(filters.pageNum - 1)">上一页</button>
-        <span>第 {{ filters.pageNum }} 页，共 {{ total }} 条</span>
-        <button :disabled="busy || filters.pageNum * filters.pageSize >= total" @click="showPage(filters.pageNum + 1)">下一页</button>
-      </nav>
-      <article v-if="detail">
+      <div class="visitor-records">
+        <form class="visitor-filter" @submit.prevent="search">
+          <h2>访问记录</h2>
+          <label>姓名 <input v-model.trim="criteria.visitorName" maxlength="50"></label>
+          <label>状态 <select v-model="criteria.status">
+            <option value="">全部</option>
+            <option v-for="(label, key) in states" :key="key" :value="key">{{ label }}</option>
+          </select></label>
+          <button :disabled="busy">查询</button>
+        </form>
+        <div class="visitor-scroll" tabindex="0" role="region" aria-label="访问记录表格">
+        <table>
+          <thead><tr><th>访客</th><th>被访学生</th><th>房间</th><th>预计到访</th><th>状态</th><th scope="col">详情</th></tr></thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.id">
+              <td>{{ row.visitorName }}</td><td>{{ row.studentName }}</td>
+              <td>{{ row.buildingName }} {{ row.roomNo }}</td><td>{{ row.expectedAt }}</td>
+              <td><span class="state-tag" :data-state="row.status">{{ states[row.status] }}</span></td><td><button :disabled="busy" @click="open(row)">查看</button></td>
+            </tr>
+            <tr v-if="!rows.length"><td colspan="6">没有匹配的访问记录</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <nav aria-label="访问记录分页">
+          <button :disabled="busy || filters.pageNum <= 1" @click="showPage(filters.pageNum - 1)">上一页</button>
+          <span>第 {{ filters.pageNum }} 页，共 {{ total }} 条</span>
+          <button :disabled="busy || filters.pageNum * filters.pageSize >= total" @click="showPage(filters.pageNum + 1)">下一页</button>
+        </nav>
+      </div>
+      <article v-if="detail" class="visitor-card">
         <h2>{{ detail.visitorName }} · {{ states[detail.status] }}</h2>
         <p>关联住宿 {{ detail.accommodationId ?? '历史预约未关联' }}</p>
         <p>{{ detail.purpose }} · {{ detail.phoneMasked || '未提供电话' }}</p>
@@ -196,9 +200,43 @@ watch(() => props.enabled, value => {
 </template>
 
 <style scoped>
-.visitor-page { max-width: 72rem; margin: auto; padding: 1.5rem; }
-fieldset, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; }
-label { display: inline-flex; flex-wrap: wrap; gap: .35rem; margin-right: .6rem; align-items: center; }
-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+.visitor-card { margin-bottom: 16px; padding: 16px; }
+.visitor-filter { padding: 16px; }
+fieldset, .visitor-filter, nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+fieldset { margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+fieldset p, .visitor-filter h2 { flex-basis: 100%; margin: 0; }
+label { display: grid; gap: 6px; color: #4b5563; max-width: 100%; }
+:where(input, select, button) {
+  min-height: var(--control-height);
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+input { width: min(210px, 100%); }
+button:not(:disabled) { cursor: pointer; }
+button:hover:not(:disabled) { background: var(--accent-soft); }
+button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+button.primary:hover:not(:disabled) { background: #374d62; }
+button:disabled, fieldset:disabled :is(input, select) { background: var(--subtle); color: var(--muted); }
+.visitor-scroll { overflow-x: auto; }
+table { width: 100%; min-width: 630px; border-collapse: collapse; }
+th, td { border-block-start: 1px solid var(--line); padding: 11px 14px; text-align: left; overflow-wrap: anywhere; }
+th { background: #f4f6f8; color: #4b5563; font-size: 13px; }
+tbody tr:hover { background: var(--canvas); }
+nav { align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); }
+article { margin-top: 16px; }
+article ul { padding-left: 20px; color: var(--muted); overflow-wrap: anywhere; }
+article li { padding-block: 5px; }
+[role="alert"], [role="status"] { padding: 10px 14px; border-radius: var(--radius); }
+[role="alert"] { background: #fef0ef; color: #9b2929; }
+[role="status"] { background: #e8f4ed; color: #22543b; }
 </style>

@@ -104,7 +104,7 @@ onMounted(refresh)
 </script>
 
 <template>
-  <section>
+  <section class="module-page">
     <h1>楼栋管理</h1>
     <el-form inline @submit.prevent="search">
       <el-form-item label="楼栋编号"><el-input v-model.trim="code" maxlength="32" clearable /></el-form-item>
@@ -116,7 +116,9 @@ onMounted(refresh)
       <el-table-column prop="name" label="名称" />
       <el-table-column prop="address" label="地址" />
       <el-table-column prop="managerName" label="宿管姓名" />
-      <el-table-column prop="status" label="状态" />
+      <el-table-column prop="status" label="状态">
+        <template #default="{ row }"><span class="state-tag" :data-state="row.status">{{ row.status }}</span></template>
+      </el-table-column>
       <el-table-column label="查看" width="75">
         <template #default="{ row }"><el-button link type="primary" @click="inspectRow(row)">详情</el-button></template>
       </el-table-column>

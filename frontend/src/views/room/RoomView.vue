@@ -85,7 +85,7 @@ onMounted(refresh)
 </script>
 
 <template>
-  <section>
+  <section class="module-page">
     <h1>房间管理</h1>
     <el-form inline @submit.prevent="search">
       <el-form-item label="楼栋 ID"><el-input v-model.trim="building" clearable inputmode="numeric" /></el-form-item>
@@ -98,7 +98,7 @@ onMounted(refresh)
       <el-table-column prop="floorNo" label="楼层" />
       <el-table-column prop="capacity" label="容量" />
       <el-table-column prop="occupiedCount" label="在住人数" />
-      <el-table-column label="状态"><template #default="{ row }">{{ states[row.status] }}</template></el-table-column>
+      <el-table-column label="状态"><template #default="{ row }"><span class="state-tag" :data-state="row.status">{{ states[row.status] }}</span></template></el-table-column>
       <el-table-column label="查看" width="75">
         <template #default="{ row }"><el-button link type="primary" @click="inspectRow(row)">详情</el-button></template>
       </el-table-column>
