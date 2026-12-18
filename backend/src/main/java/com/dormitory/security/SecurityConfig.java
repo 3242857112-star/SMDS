@@ -55,6 +55,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(routes -> routes
                 .requestMatchers(SecurityConfig::isHealth, SecurityConfig::isLogin,
                     request -> matches(request, "GET", "/api/auth/csrf")).permitAll()
+                .requestMatchers("/api/buildings", "/api/buildings/**", "/api/rooms", "/api/rooms/**")
+                    .hasAnyRole("ADMIN", "DORM_MANAGER")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated());
         return http.build();

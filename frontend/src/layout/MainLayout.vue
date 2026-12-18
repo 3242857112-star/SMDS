@@ -41,8 +41,8 @@ async function leave() {
         <router-link class="nav" to="/"><el-icon aria-hidden="true"><House /></el-icon>系统首页</router-link>
         <template v-if="currentUser">
           <span class="nav-group">宿舍资源</span>
-          <router-link class="nav" to="/buildings"><el-icon aria-hidden="true"><OfficeBuilding /></el-icon>楼栋管理</router-link>
-          <router-link class="nav" to="/rooms"><el-icon aria-hidden="true"><Grid /></el-icon>房间管理</router-link>
+          <router-link v-if="canManage" class="nav" to="/buildings"><el-icon aria-hidden="true"><OfficeBuilding /></el-icon>楼栋管理</router-link>
+          <router-link v-if="canManage" class="nav" to="/rooms"><el-icon aria-hidden="true"><Grid /></el-icon>房间管理</router-link>
           <router-link class="nav" to="/accommodations"><el-icon aria-hidden="true"><User /></el-icon>住宿管理</router-link>
           <span class="nav-group">日常服务</span>
           <router-link class="nav" to="/repairs"><el-icon aria-hidden="true"><Tools /></el-icon>报修管理</router-link>

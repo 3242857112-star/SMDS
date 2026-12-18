@@ -24,4 +24,6 @@ export const enterVisitor = (id, data, headers) =>
 export const leaveVisitor = (id, data, headers) =>
   request.post(visitorPath(id) + '/check-out', data, writeHeaders(headers))
 export const cancelVisitor = (id, data, headers) =>
-  request.post(visitorPath(id) + '/cancel', data, writeHeaders(headers))
+  request.delete(visitorPath(id), { ...writeHeaders(headers), data })
+export const updateVisitor = (id, data, headers) =>
+  request.put(visitorPath(id), data, writeHeaders(headers))

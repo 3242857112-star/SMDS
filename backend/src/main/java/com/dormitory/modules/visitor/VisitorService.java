@@ -104,7 +104,7 @@ public class VisitorService {
             throw conflict("访问单状态或版本已变化");
         }
         String name = text(input.visitorName(), 50, true);
-        String phone = text(input.phone(), 20, false);
+        String phone = input.keepPhone() ? required(mapper.detail(id)).phone() : text(input.phone(), 20, false);
         String purpose = text(input.purpose(), 255, true);
         LocalDateTime now = ports.now();
         LocalDateTime expected = ports.parseTime(input.expectedAt());

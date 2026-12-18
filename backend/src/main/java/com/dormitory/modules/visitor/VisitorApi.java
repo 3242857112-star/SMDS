@@ -28,7 +28,7 @@ public final class VisitorApi {
                          @JsonDeserialize(using = StringOnly.class) @Size(max = 20) String phone,
                          @JsonDeserialize(using = StringOnly.class) @NotBlank @Size(max = 255) String purpose,
                          @NotBlank @Pattern(regexp = "[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}")
-                         @JsonDeserialize(using = StringOnly.class) String expectedAt) {
+                         @JsonDeserialize(using = StringOnly.class) String expectedAt, boolean keepPhone) {
         @JsonAnySetter public void unknown(String key, Object value) { rejectUnknown(); }
     }
     public record Action(@NotNull @Min(0) @Max(4294967295L) @JsonDeserialize(using = IntegerOnly.class) Long version,

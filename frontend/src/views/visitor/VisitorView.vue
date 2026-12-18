@@ -5,7 +5,7 @@ import ModulePagination from '../../components/ModulePagination.vue'
 import { reactive, ref, watch } from 'vue'
 import { listAccommodations } from '../../api/accommodation'
 import {
-  listVisitors, getVisitor, registerVisitor, enterVisitor, leaveVisitor, cancelVisitor
+  listVisitors, getVisitor, registerVisitor, enterVisitor, leaveVisitor, cancelVisitor, updateVisitor
 } from '../../api/visitor'
 
 const props = defineProps({
@@ -24,6 +24,8 @@ const note = ref('')
 const busy = ref(false)
 const failure = ref('')
 const registering = ref(false)
+const editing = ref(null)
+const phoneChanged = ref(false)
 const formatTime = value => value ? String(value).replace('T', ' ').slice(0, 19) : '—'
 const notice = ref('')
 const states = { REGISTERED: '待到访', INSIDE: '在内', LEFT: '已离场', CANCELLED: '已取消' }
@@ -90,9 +92,39 @@ async function lookupStay() {
   return activeStay.value
 }
 
+function openRegistration(row = null) {
+  editing.value = row
+  phoneChanged.value = false
+  failure.value = ''
+  Object.assign(draft, {
+    visitorName: row?.visitorName ?? '', phone: '', purpose: row?.purpose ?? '',
+    expectedAt: row?.expectedAt ?? '', studentId: ''
+  })
+  if (row) detail.value = null
+  registering.value = true
+}
+
 function create() {
   return run(async () => {
     const headers = await props.csrfHeaders?.()
+    if (editing.value) {
+      const { id, version } = editing.value
+      const { visitorName, phone, purpose, expectedAt } = draft
+      try {
+        await updateVisitor(id, { version, visitorName, phone: phone || null, keepPhone: !phoneChanged.value, purpose, expectedAt }, headers)
+      } catch (error) {
+        if (error.response?.status === 409) {
+          registering.value = false
+          await refreshAfterWrite()
+          detail.value = (await getVisitor(id)).data
+        }
+        throw error
+      }
+      registering.value = false
+      notice.value = '预约已更新'
+      await refreshAfterWrite()
+      return
+    }
     const stay = await lookupStay()
     if (!stay) {
       failure.value = '未找到唯一有效住宿，请核对学生和住宿状态。'
@@ -141,18 +173,18 @@ watch(() => props.enabled, value => {
   <section class="module-page visitor-page">
     <div class="module-title">
       <h1>访客管理</h1>
-      <el-button v-if="enabled" type="primary" :icon="Plus" @click="registering = true"
+      <el-button v-if="enabled" type="primary" :icon="Plus" @click="openRegistration()"
               :disabled="busy || !csrfHeaders">登记访客</el-button>
     </div>
     <p v-if="!enabled">等待公共认证和权限接入后启用。</p>
     <template v-else>
       <p v-if="failure && !registering && !detail" role="alert">{{ failure }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <el-dialog v-model="registering" title="登记访客" width="min(620px, 94vw)" :close-on-click-modal="!busy">
+      <el-dialog v-model="registering" :title="editing ? '编辑预约' : '登记访客'" width="min(620px, 94vw)" :close-on-click-modal="!busy">
         <form class="visitor-registration" @submit.prevent="create">
           <p v-if="failure" role="alert">{{ failure }}</p>
           <fieldset :disabled="busy || !csrfHeaders">
-            <div class="stay-section">
+            <div v-if="!editing" class="stay-section">
               <div v-if="mayManage" class="stay-lookup">
                 <label>被访学生 ID
                   <input v-model.trim="draft.studentId" required inputmode="numeric" @input="activeStay = null">
@@ -163,7 +195,9 @@ watch(() => props.enabled, value => {
               <p v-else-if="!mayManage">当前未查到有效住宿。</p>
             </div>
             <label>访客姓名 <input v-model="draft.visitorName" required maxlength="50"></label>
-            <label>联系电话 <input v-model="draft.phone" maxlength="20"></label>
+            <label>联系电话{{ editing?.phoneMasked && !phoneChanged ? `（保留 ${editing.phoneMasked}）` : '' }} <input v-model="draft.phone" maxlength="20" @input="phoneChanged = true"></label>
+            <button v-if="editing?.phoneMasked" type="button"
+                    @click="draft.phone = ''; phoneChanged = true">清除联系电话</button>
             <label class="wide-field">来访目的 <input v-model="draft.purpose" required maxlength="255"></label>
             <label class="wide-field">预计到访
               <input v-model.trim="draft.expectedAt" required placeholder="yyyy-MM-dd HH:mm:ss.SSS">
@@ -171,7 +205,7 @@ watch(() => props.enabled, value => {
           </fieldset>
           <div class="visitor-actions">
             <button type="button" :disabled="busy" @click="registering = false">取消</button>
-            <button class="primary" type="submit" :disabled="busy || !csrfHeaders">登记访客</button>
+            <button class="primary" type="submit" :disabled="busy || !csrfHeaders">{{ editing ? '保存预约' : '登记访客' }}</button>
           </div>
         </form>
       </el-dialog>
@@ -228,6 +262,8 @@ watch(() => props.enabled, value => {
           </section>
           <fieldset class="visitor-actions" :disabled="busy || !csrfHeaders">
             <label>备注或取消原因 <input v-model="note" maxlength="255"></label>
+            <button v-if="detail.status === 'REGISTERED' && detail.accommodationId"
+                    @click="openRegistration(detail)">编辑预约</button>
             <button v-if="mayManage && detail.status === 'REGISTERED'" @click="action('enter')">登记进场</button>
             <button v-if="mayManage && detail.status === 'INSIDE'" @click="action('leave')">登记离场</button>
             <button v-if="detail.status === 'REGISTERED'" :disabled="!note.trim()" @click="action('cancel')">取消预约</button>

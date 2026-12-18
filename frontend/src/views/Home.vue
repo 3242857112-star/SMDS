@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { currentUser } from '../api/auth'
 import { list as buildings } from '../api/building'
 import { list as rooms } from '../api/room'
@@ -7,6 +7,7 @@ import { listAccommodations } from '../api/accommodation'
 import { list as repairs } from '../api/repair'
 import { listVisitors } from '../api/visitor'
 import { ArrowRight, OfficeBuilding, Tools, Tickets } from '@element-plus/icons-vue'
+const canManage = computed(() => ['ADMIN', 'DORM_MANAGER'].includes(currentUser.value?.role))
 const metrics = reactive({ buildings: null, rooms: null, stays: null, repairs: null, visitors: null })
 const previews = [
   ['buildings', buildings, {}], ['rooms', rooms, {}],
@@ -19,7 +20,7 @@ watch(currentUser, (user, _, onCleanup) => {
   onCleanup(() => { active = false })
   for (const [key, list, filters] of previews) {
     metrics[key] = null
-    if (!user) continue
+    if (!user || (!canManage.value && ['buildings', 'rooms'].includes(key))) continue
     list({ pageNum: 1, pageSize: 1, ...filters })
       .then(({ data }) => { if (active) metrics[key] = data?.total ?? null })
       .catch(() => {})
@@ -36,8 +37,8 @@ watch(currentUser, (user, _, onCleanup) => {
       <section class="campus-summary">
         <div class="summary-heading"><el-icon><OfficeBuilding /></el-icon><h2>宿舍资源</h2></div>
         <div class="summary-metrics">
-          <router-link to="/buildings"><strong>{{ metrics.buildings ?? '—' }}</strong><span>可见楼栋 <el-icon><ArrowRight /></el-icon></span></router-link>
-          <router-link to="/rooms"><strong>{{ metrics.rooms ?? '—' }}</strong><span>可见房间 <el-icon><ArrowRight /></el-icon></span></router-link>
+          <router-link v-if="canManage" to="/buildings"><strong>{{ metrics.buildings ?? '—' }}</strong><span>可见楼栋 <el-icon><ArrowRight /></el-icon></span></router-link>
+          <router-link v-if="canManage" to="/rooms"><strong>{{ metrics.rooms ?? '—' }}</strong><span>可见房间 <el-icon><ArrowRight /></el-icon></span></router-link>
           <router-link to="/accommodations"><strong>{{ metrics.stays ?? '—' }}</strong><span>在住记录 <el-icon><ArrowRight /></el-icon></span></router-link>
         </div>
       </section>

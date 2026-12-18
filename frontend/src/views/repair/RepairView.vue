@@ -5,7 +5,7 @@ import ModulePagination from '../../components/ModulePagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { onMounted, reactive, ref } from 'vue'
 import { currentUser } from '../../api/auth'
-import { act, detail, list, submit } from '../../api/repair'
+import { act, cancelRepair, detail, list, submit, updateRepair } from '../../api/repair'
 
 const categories = { WATER: '供排水', ELECTRICITY: '用电', FURNITURE: '家具', OTHER: '其他' }
 const states = { SUBMITTED: '已提交', PROCESSING: '处理中', PENDING_CONFIRM: '待确认', REOPENED: '待重新开工', COMPLETED: '已完成', CANCELLED: '已取消' }
@@ -16,6 +16,7 @@ const total = ref(0)
 const filter = ref('')
 const busy = ref(false)
 const creating = ref(false)
+const editing = ref(null)
 const selected = ref(null)
 const dialog = ref(false)
 const next = ref('')
@@ -74,6 +75,22 @@ async function inspect(id) {
   }
 }
 
+function canEdit(row) {
+  return currentUser.value?.role === 'STUDENT' && row.studentId === currentUser.value.id
+    && row.status === 'SUBMITTED'
+}
+
+function openDraft(row = null) {
+  if (row && !canEdit(row)) return
+  editing.value = row ? { id: row.id, version: row.version } : null
+  Object.assign(draft, {
+    category: row?.category ?? 'OTHER', title: row?.title ?? '',
+    description: row?.description ?? '', images: row?.imageUrls?.join('\n') ?? ''
+  })
+  dialog.value = false
+  creating.value = true
+}
+
 function validateDraft() {
   const title = draft.title.trim()
   const description = draft.description.trim()
@@ -90,14 +107,23 @@ async function create() {
   if (!body) return
   busy.value = true
   try {
-    await submit(body)
+    if (editing.value) {
+      await updateRepair(editing.value.id, { version: editing.value.version, details: body })
+    } else {
+      await submit(body)
+    }
     creating.value = false
     Object.assign(draft, { category: 'OTHER', title: '', description: '', images: '' })
     page.value = 1
     ElMessage.success('报修操作成功')
     await refresh()
-  } catch {
-    // The request client reports the error.
+  } catch (error) {
+    if (error.response?.status === 409 && editing.value) {
+      const { id } = editing.value
+      creating.value = false
+      await inspect(id)
+      await refresh()
+    }
   } finally {
     busy.value = false
   }
@@ -113,7 +139,9 @@ async function transition() {
     } catch {
       return
     }
-    await act(id, next.value, { version, note: note.value })
+    const body = { version, note: note.value }
+    if (next.value === 'cancel') await cancelRepair(id, body)
+    else await act(id, next.value, body)
     await inspect(id)
     ElMessage.success('报修操作成功')
     await refresh()
@@ -136,7 +164,7 @@ onMounted(refresh)
   <section class="module-page">
     <div class="module-title">
       <h1>报修管理</h1>
-      <el-button v-if="currentUser?.role === 'STUDENT'" type="primary" @click="creating = true" :icon="Plus">提交报修</el-button>
+      <el-button v-if="currentUser?.role === 'STUDENT'" type="primary" @click="openDraft()" :icon="Plus">提交报修</el-button>
     </div>
     <el-form inline @submit.prevent="search">
       <el-form-item label="状态">
@@ -168,7 +196,7 @@ onMounted(refresh)
       </el-table-column>
     </el-table>
     <ModulePagination v-model:current-page="page" :total="total" :page-size="10" @current-change="refresh" />
-    <el-dialog v-model="creating" title="提交报修">
+    <el-dialog v-model="creating" :title="editing ? '编辑报修' : '提交报修'">
       <el-form label-position="top" @submit.prevent="create">
         <el-form-item label="类别">
           <el-select v-model="draft.category">
@@ -178,7 +206,7 @@ onMounted(refresh)
         <el-form-item label="标题"><el-input v-model.trim="draft.title" maxlength="100" /></el-form-item>
         <el-form-item label="问题描述"><el-input v-model.trim="draft.description" type="textarea" maxlength="2000" /></el-form-item>
         <el-form-item label="图片引用（每行一项，最多五项）"><el-input v-model="draft.images" type="textarea" /></el-form-item>
-        <el-button native-type="submit" type="primary" :loading="busy">提交</el-button>
+        <el-button native-type="submit" type="primary" :loading="busy">{{ editing ? '保存' : '提交' }}</el-button>
       </el-form>
     </el-dialog>
     <el-dialog v-model="dialog" :title="selected?.repair.title ?? '报修详情'">
@@ -210,6 +238,7 @@ onMounted(refresh)
             <div>{{ log.note }}</div>
           </el-timeline-item>
         </el-timeline>
+        <el-button v-if="canEdit(selected.repair)" :disabled="busy" @click="openDraft(selected.repair)">编辑报修</el-button>
         <el-form v-if="allowed(selected.repair).length" label-position="top" @submit.prevent="transition">
           <el-form-item label="操作">
             <el-select v-model="next">

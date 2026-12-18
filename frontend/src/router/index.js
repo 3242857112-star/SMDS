@@ -16,12 +16,12 @@ const router = createRouter({
         {
           path: 'buildings',
           component: () => import('../views/building/BuildingView.vue'),
-          meta: { title: '楼栋管理', requiresAuth: true }
+          meta: { title: '楼栋管理', requiresAuth: true, staffOnly: true }
         },
         {
           path: 'rooms',
           component: () => import('../views/room/RoomView.vue'),
-          meta: { title: '房间管理', requiresAuth: true }
+          meta: { title: '房间管理', requiresAuth: true, staffOnly: true }
         },
         {
           path: 'repairs',
@@ -49,6 +49,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   const user = await restoreSession()
   if (to.meta.requiresAuth && !user) return '/login'
+  if (to.meta.staffOnly && !['ADMIN', 'DORM_MANAGER'].includes(user?.role)) return '/'
   if (to.path === '/login' && user) return '/'
 })
 
